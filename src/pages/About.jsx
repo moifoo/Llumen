@@ -8,7 +8,7 @@ export default function About() {
         </div>
 
         <section className="bg-forest-light border border-forest-lighter p-8 rounded-xl">
-          <h2 className="text-3xl font-bebas text-acid mb-6 tracking-wide">Pillar 1: Efficiency</h2>
+          <h2 className="text-3xl font-bebas text-white mb-6 tracking-wide">Pillar 1: Efficiency</h2>
           <p className="text-gray-300 mb-4 leading-relaxed">
             LLumen's primary metric is the Efficiency Score (0-100). Most people use GPT-4 or other heavy models for tasks that a lightweight model handles just as well. Using the wrong model for the task is like using a sledgehammer to crack a nut.
           </p>

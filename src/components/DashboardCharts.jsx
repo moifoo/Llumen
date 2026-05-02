@@ -1,4 +1,5 @@
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Legend } from 'recharts'
+import { taskTypeLabels } from '../utils/classifier'
 
 export function DashboardCharts({ logs, switches }) {
   if (!logs || logs.length === 0) return null
@@ -51,7 +52,10 @@ export function DashboardCharts({ logs, switches }) {
   logs.forEach(log => {
     taskMap[log.task_type] = (taskMap[log.task_type] || 0) + 1
   })
-  const taskData = Object.entries(taskMap).map(([name, value]) => ({ name, value }))
+  const taskData = Object.entries(taskMap).map(([name, value]) => ({ 
+    name: taskTypeLabels[name] || name, 
+    value 
+  }))
   const COLORS = ['#7fff00', '#10a37f', '#4285f4', '#f26522', '#d97757', '#00a4ef']
 
   // 4. Efficiency Score Trend
@@ -135,7 +139,7 @@ export function DashboardCharts({ logs, switches }) {
 
       {/* Efficiency Score Trend */}
       <div className="bg-forest-light border border-forest-lighter rounded-xl p-6 h-[350px]">
-        <h3 className="text-2xl font-bebas text-white mb-4 tracking-wide uppercase">Avg Efficiency Score</h3>
+        <h3 className="text-2xl font-bebas text-white mb-4 tracking-wide uppercase">Average Efficiency Score</h3>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={scoreTrendData} margin={{ top: 5, right: 5, left: -20, bottom: 25 }}>
             <XAxis dataKey="dateStr" stroke="#4b5563" tick={{fill: '#9ca3af', fontSize: 10}} />

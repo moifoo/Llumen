@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { fallbackModels } from '../utils/models'
-import { classifyPrompt } from '../utils/classifier'
+import { classifyPrompt, taskTypeLabels } from '../utils/classifier'
 import { calculateEfficiencyScore, calculateCost } from '../utils/calculator'
 import { recommendModel } from '../utils/recommender'
 import { getEnergyEquivalent, getCo2Equivalent, getWaterEquivalent } from '../utils/equivalents'
@@ -121,7 +121,7 @@ export default function PromptCalculator() {
         </label>
         <textarea
           className="w-full h-32 bg-forest-light border border-forest-lighter rounded-xl p-4 text-white font-mono text-sm focus:outline-none focus:border-acid transition-colors resize-y mb-4"
-          placeholder="Paste the prompt you want to analyze..."
+          placeholder="e.g. Write a Python function that sorts a list of dictionaries by a nested key..."
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
         />
@@ -148,8 +148,8 @@ export default function PromptCalculator() {
               disabled={!prompt.trim() || isCalculating}
               className="w-full sm:w-auto bg-acid hover:bg-acid-dark text-forest font-bold py-3 px-6 rounded-lg transition-colors flex items-center justify-center disabled:opacity-50 text-xs tracking-widest uppercase font-mono"
             >
-              {isCalculating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-4 h-4 mr-2" />}
-              {isCalculating ? 'Calculating...' : 'Calculate Impact'}
+              {isCalculating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              {isCalculating ? 'Analyzing...' : 'Analyze'}
             </button>
           </div>
         </div>
@@ -162,7 +162,7 @@ export default function PromptCalculator() {
           <div className="flex items-center space-x-2 text-[10px] font-mono text-gray-400">
             <span>~{results.tokenCount} tokens</span>
             <span>•</span>
-            <span className="bg-forest-light border border-forest-lighter px-2 py-0.5 rounded capitalize">{results.taskType.replace('_', ' ')}</span>
+            <span className="bg-forest-light border border-forest-lighter px-2 py-0.5 rounded">{taskTypeLabels[results.taskType] || results.taskType}</span>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

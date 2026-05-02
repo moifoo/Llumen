@@ -2,6 +2,7 @@ import React from 'react'
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, Trash2, Download } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { taskTypeLabels } from '../utils/classifier'
 
 export default function HistoryTable({ logs, onLogDeleted }) {
   const [expandedId, setExpandedId] = useState(null)
@@ -48,7 +49,7 @@ export default function HistoryTable({ logs, onLogDeleted }) {
         `"${new Date(l.created_at).toISOString()}"`,
         `"${l.prompt_text.replace(/"/g, '""')}"`,
         `"${l.model_used}"`,
-        `"${l.task_type}"`,
+        `"${taskTypeLabels[l.task_type] || l.task_type}"`,
         l.token_count,
         l.efficiency_score,
         l.cost_usd,
@@ -90,11 +91,11 @@ export default function HistoryTable({ logs, onLogDeleted }) {
             {models.map(m => <option key={m} value={m}>{m === 'All' ? 'All Models' : m}</option>)}
           </select>
           <select 
-            className="bg-[#163229] border border-[#2a5245] rounded-lg px-3 py-2 text-sm text-white focus:border-[#7fff00] focus:outline-none capitalize"
+            className="bg-[#163229] border border-[#2a5245] rounded-lg px-3 py-2 text-sm text-white focus:border-[#7fff00] focus:outline-none"
             value={filterTask}
             onChange={(e) => setFilterTask(e.target.value)}
           >
-            {tasks.map(t => <option key={t} value={t}>{t === 'All' ? 'All Tasks' : t.replace('_', ' ')}</option>)}
+            {tasks.map(t => <option key={t} value={t}>{t === 'All' ? 'All Tasks' : (taskTypeLabels[t] || t)}</option>)}
           </select>
         </div>
         <button 
@@ -154,7 +155,7 @@ export default function HistoryTable({ logs, onLogDeleted }) {
                         {log.prompt_text}
                       </div>
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-                        <div><span className="text-gray-500 block mb-1">Task Type</span><span className="capitalize text-white">{log.task_type.replace('_', ' ')}</span></div>
+                        <div><span className="text-gray-500 block mb-1">Task Type</span><span className="text-white">{taskTypeLabels[log.task_type] || log.task_type}</span></div>
                         <div><span className="text-gray-500 block mb-1">Tokens</span><span className="font-mono text-white">{log.token_count}</span></div>
                         <div><span className="text-gray-500 block mb-1">Energy (kWh)</span><span className="font-mono text-[#7fff00]">{log.energy_kwh.toFixed(6)}</span></div>
                         <div><span className="text-gray-500 block mb-1">Water (ml)</span><span className="font-mono text-[#7fff00]">{log.water_ml.toFixed(4)}</span></div>

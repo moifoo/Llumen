@@ -72,13 +72,13 @@ export default function Home() {
             to="/calculator"
             className="w-full sm:w-auto px-6 py-3 text-sm font-bold font-mono tracking-widest uppercase bg-acid text-forest hover:bg-acid-dark transition-colors"
           >
-            Calculate Your Impact &rarr;
+            Analyze your prompt &rarr;
           </Link>
           <a
             href="#how-it-works"
             className="w-full sm:w-auto px-6 py-3 text-sm font-bold font-mono tracking-widest uppercase border border-forest-light text-acid hover:border-acid transition-colors"
           >
-            See How It Works
+            Learn More
           </a>
         </div>
       </section>
@@ -204,7 +204,7 @@ export default function Home() {
           to="/calculator"
           className="inline-flex items-center justify-center px-8 py-3 text-xs font-mono tracking-widest uppercase font-bold text-white bg-forest hover:bg-[#081512] transition-colors"
         >
-          Calculate My Impact &rarr;
+          Calculate My Score &rarr;
         </Link>
       </section>
     </div>

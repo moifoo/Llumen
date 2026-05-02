@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
+import { taskTypeLabels } from '../utils/classifier'
 import HistoryTable from '../components/HistoryTable'
 import SwitchTable from '../components/SwitchTable'
 
@@ -59,7 +60,8 @@ export default function History() {
           if (!row) return
           const date = row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : ''
           const promptSafe = row.prompt_text ? `"${row.prompt_text.replace(/"/g, '""')}"` : '""'
-          csvContent += `${date},${promptSafe},${row.model_used || ''},${row.token_count || 0},${row.task_type || ''},${row.cost_usd || 0},${row.energy_kwh || 0},${row.co2_grams || 0},${row.water_ml || 0},${row.efficiency_score || 0}\n`
+          const displayTask = taskTypeLabels[row.task_type] || row.task_type || ''
+          csvContent += `${date},${promptSafe},${row.model_used || ''},${row.token_count || 0},${displayTask},${row.cost_usd || 0},${row.energy_kwh || 0},${row.co2_grams || 0},${row.water_ml || 0},${row.efficiency_score || 0}\n`
         })
       }
     } else {
@@ -90,7 +92,7 @@ export default function History() {
       <div className="max-w-7xl mx-auto space-y-8">
         <div className="border-b border-forest-light pb-6">
           <h1 className="text-5xl font-bebas text-white mb-2 tracking-wide uppercase">History Log</h1>
-          <p className="text-xs text-gray-400 font-mono tracking-wide">Detailed records of your tracked prompts and greener model switches.</p>
+          <p className="text-xs text-gray-400 font-mono tracking-wide">Detailed records of your analyzed prompts and smarter model switches</p>
         </div>
 
         <div className="flex justify-between items-center">
