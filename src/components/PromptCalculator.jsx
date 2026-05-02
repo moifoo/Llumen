@@ -30,8 +30,16 @@ export default function PromptCalculator() {
         setModels(fallbackModels)
         if (fallbackModels.length > 0) setSelectedModel(fallbackModels[0].model)
       } else {
-        setModels(data)
-        if (data.length > 0) setSelectedModel(data[0].model)
+        const mappedData = data.map(dbModel => {
+          const fbModel = fallbackModels.find(m => m.model === dbModel.model)
+          return {
+            ...dbModel,
+            cost_per_1k_input: dbModel.cost_per_1k_input ?? fbModel?.cost_per_1k_input ?? 0,
+            cost_per_1k_output: dbModel.cost_per_1k_output ?? fbModel?.cost_per_1k_output ?? 0
+          }
+        })
+        setModels(mappedData)
+        if (mappedData.length > 0) setSelectedModel(mappedData[0].model)
       }
     }
     loadModels()
@@ -54,7 +62,7 @@ export default function PromptCalculator() {
       const taskType = classifyPrompt(prompt)
       
       const score = calculateEfficiencyScore(modelData, taskType)
-      const costMetrics = calculateCost(tokenCount, modelData)
+      const costMetrics = calculateCost(tokenCount, modelData, taskType)
       const recommendation = recommendModel(taskType, modelData, models)
 
       setResults({
@@ -97,13 +105,12 @@ export default function PromptCalculator() {
         user_id: user.id,
         prompt_text: results.promptText,
         model_used: results.modelUsed.model,
-        token_count: results.tokenCount,
-        efficiency_score: results.score,
+        token_count: results.metrics.totalTokens,
+        task_type: results.taskType,
         cost_usd: results.metrics.cost_usd,
         energy_kwh: results.metrics.energy_kwh,
         co2_grams: results.metrics.co2_grams,
-        water_ml: results.metrics.water_ml,
-        task_type: results.taskType
+        water_ml: results.metrics.water_ml
       })
       setSaveSuccess(true)
     } catch (err) {
@@ -160,7 +167,7 @@ export default function PromptCalculator() {
           <EfficiencyBadge score={results.score} />
 
           <div className="flex items-center space-x-2 text-[10px] font-mono text-gray-400">
-            <span>~{results.tokenCount} tokens</span>
+            <span>~{results.tokenCount} input tokens + ~{results.metrics.estimatedOutputTokens} estimated output tokens = ~{results.metrics.totalTokens} total</span>
             <span>•</span>
             <span className="bg-forest-light border border-forest-lighter px-2 py-0.5 rounded">{taskTypeLabels[results.taskType] || results.taskType}</span>
           </div>
@@ -186,7 +193,7 @@ export default function PromptCalculator() {
               <div>
                 <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase mb-1">Energy</div>
                 <div className="text-xl font-bebas tracking-wide text-white">{results.metrics.energy_kwh.toExponential(1)} <span className="text-sm">kWh</span></div>
-                <div className="text-[10px] text-gray-600 font-mono mt-1">~ {(results.metrics.energy_kwh * 1000).toFixed(1)} mWh</div>
+                {getEnergyEquivalent(results.metrics.energy_kwh) && <div className="text-[10px] text-gray-600 font-mono mt-1">{getEnergyEquivalent(results.metrics.energy_kwh)}</div>}
               </div>
             </div>
 
@@ -198,7 +205,7 @@ export default function PromptCalculator() {
               <div>
                 <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase mb-1">CO₂ Emissions</div>
                 <div className="text-xl font-bebas tracking-wide text-white">{results.metrics.co2_grams.toFixed(4)} <span className="text-sm">grams</span></div>
-                <div className="text-[10px] text-gray-600 font-mono mt-1">~ {(results.metrics.co2_grams * 1000).toFixed(0)} mg of CO₂</div>
+                {getCo2Equivalent(results.metrics.co2_grams) && <div className="text-[10px] text-gray-600 font-mono mt-1">{getCo2Equivalent(results.metrics.co2_grams)}</div>}
               </div>
             </div>
 
@@ -210,7 +217,7 @@ export default function PromptCalculator() {
               <div>
                 <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase mb-1">Water Usage</div>
                 <div className="text-xl font-bebas tracking-wide text-white">{results.metrics.water_ml.toFixed(4)} <span className="text-sm">ml</span></div>
-                <div className="text-[10px] text-gray-600 font-mono mt-1">~ {(results.metrics.water_ml * 1000).toFixed(0)} µl of water</div>
+                {getWaterEquivalent(results.metrics.water_ml) && <div className="text-[10px] text-gray-600 font-mono mt-1">{getWaterEquivalent(results.metrics.water_ml)}</div>}
               </div>
             </div>
           </div>
@@ -237,6 +244,7 @@ export default function PromptCalculator() {
               currentModel={results.modelUsed}
               recommendedModel={results.recommendation?.model}
               tokenCount={results.tokenCount}
+              taskType={results.taskType}
             />
           </div>
 

@@ -1,15 +1,15 @@
 import { useState, useEffect } from 'react'
 import { calculateROI } from '../utils/roi'
 
-export default function ROICalculator({ currentModel, recommendedModel, tokenCount }) {
+export default function ROICalculator({ currentModel, recommendedModel, tokenCount, taskType }) {
   const [monthlyQueries, setMonthlyQueries] = useState(1000)
   const [roi, setRoi] = useState({ monthlyCostCurrent: 0, monthlyCostRecommended: 0, monthlySaving: 0, annualSaving: 0, annualEnergySaved: 0, annualCo2Saved: 0 })
 
   useEffect(() => {
     if (currentModel && recommendedModel && tokenCount) {
-      setRoi(calculateROI(currentModel, recommendedModel, tokenCount, monthlyQueries))
+      setRoi(calculateROI(currentModel, recommendedModel, tokenCount, monthlyQueries, taskType))
     }
-  }, [currentModel, recommendedModel, tokenCount, monthlyQueries])
+  }, [currentModel, recommendedModel, tokenCount, monthlyQueries, taskType])
 
   if (!recommendedModel || !currentModel) return null
 

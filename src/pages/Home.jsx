@@ -40,7 +40,15 @@ export default function Home() {
     async function loadModels() {
       const { data } = await supabase.from('llm_coefficients').select('*')
       if (data && data.length > 0) {
-        setModels(data)
+        const mappedData = data.map(dbModel => {
+          const fbModel = fallbackModels.find(m => m.model === dbModel.model)
+          return {
+            ...dbModel,
+            cost_per_1k_input: dbModel.cost_per_1k_input ?? fbModel?.cost_per_1k_input ?? 0,
+            cost_per_1k_output: dbModel.cost_per_1k_output ?? fbModel?.cost_per_1k_output ?? 0
+          }
+        })
+        setModels(mappedData)
       } else {
         setModels(fallbackModels)
       }
@@ -160,7 +168,7 @@ export default function Home() {
                   <Droplets className="inline w-3 h-3 text-[#4285f4] mr-1"/> {model.water_ml}ml /1k tok
                 </div>
                 <div className="text-[10px] font-mono text-gray-300">
-                  💰 ${model.cost_per_1k_tokens ? model.cost_per_1k_tokens.toFixed(5) : '0.00000'} /1k tok
+                  💰 ${((model.cost_per_1k_input + model.cost_per_1k_output) / 2 || 0).toFixed(5)} avg /1k tok
                 </div>
               </div>
               <div className="mt-4 pt-3 border-t border-forest-lighter text-[9px] text-gray-500 font-mono tracking-widest uppercase">

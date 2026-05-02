@@ -20,13 +20,13 @@ export default function ModelComparisonChart({ data, recommendedModelId }) {
 
   const CustomTooltip = ({ active, payload }) => {
     if (active && payload && payload.length) {
-      const { model, provider, co2_grams, cost_per_1k_tokens } = payload[0].payload
+      const { model, provider, co2_grams, cost_per_1k_input, cost_per_1k_output } = payload[0].payload
       return (
         <div className="bg-[#0d1f1a] border border-[#2a5245] p-3 rounded shadow-lg text-sm font-sans">
           <p className="font-bold text-white">{model}</p>
           <p className="text-gray-400 text-xs mb-2">{provider}</p>
           <p className="text-[#7fff00] font-mono">CO₂: {co2_grams.toFixed(4)}g</p>
-          <p className="text-[#7fff00] font-mono">Cost: ${cost_per_1k_tokens?.toFixed(6) || '0.000000'}</p>
+          <p className="text-[#7fff00] font-mono">Cost: ${cost_per_1k_input?.toFixed(6) || '0.000000'} in / ${cost_per_1k_output?.toFixed(6) || '0.000000'} out</p>
         </div>
       )
     }

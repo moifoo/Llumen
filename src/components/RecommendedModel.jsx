@@ -34,7 +34,7 @@ export default function RecommendedModel({
         <div className="bg-forest-light rounded-lg p-3 border border-forest-lighter">
           <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase mb-1">Cost Savings</div>
           <div className="text-lg font-bebas text-acid">
-            {recommendation.costSaved > 0 ? ((recommendation.costSaved / (recommendation.costSaved + (recommendation.model.cost_per_1k_tokens || 0.0001))) * 100).toFixed(0) : '0'}%
+            {recommendation.costSaved > 0 ? ((recommendation.costSaved / (recommendation.costSaved + ((recommendation.model.cost_per_1k_input + recommendation.model.cost_per_1k_output) / 2 || 0.0001))) * 100).toFixed(0) : '0'}%
           </div>
         </div>
         <div className="bg-forest-light rounded-lg p-3 border border-forest-lighter">
