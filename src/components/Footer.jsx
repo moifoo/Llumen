@@ -13,7 +13,7 @@ export default function Footer() {
             <Link to="/contact" className="text-gray-400 hover:text-white text-sm font-sans">
               Contact
             </Link>
-            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white">
+            <a href="https://github.com/moifoo/llumen" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white">
               <span className="sr-only">GitHub</span>
               <Github className="h-5 w-5" />
             </a>

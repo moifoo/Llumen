@@ -45,7 +45,7 @@ export default function About() {
           <p className="text-gray-400 mb-6 font-mono text-xs">
             Supabase • Recharts • React • Tailwind
           </p>
-          <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-acid hover:underline font-bold inline-flex items-center text-xs font-mono uppercase tracking-widest border border-forest-lighter bg-forest px-4 py-2 rounded transition-colors hover:border-acid">
+          <a href="https://github.com/moifoo/llumen" target="_blank" rel="noopener noreferrer" className="text-acid hover:underline font-bold inline-flex items-center text-xs font-mono uppercase tracking-widest border border-forest-lighter bg-forest px-4 py-2 rounded transition-colors hover:border-acid">
             View Source on GitHub &rarr;
           </a>
         </section>
