@@ -82,7 +82,7 @@ export default function PromptCalculator() {
     if (!user) return
     
     try {
-      await supabase.from('model_switches').insert({
+      const { error } = await supabase.from('model_switches').insert({
         user_id: user.id,
         original_model: results.modelUsed.model,
         switched_to_model: recommendation.model.model,
@@ -92,6 +92,7 @@ export default function PromptCalculator() {
         co2_saved_grams: recommendation.co2Saved * (results.tokenCount / 1000),
         water_saved_ml: (results.modelUsed.water_ml - recommendation.model.water_ml) * (results.tokenCount / 1000)
       })
+      if (error) throw error
     } catch (err) {
       console.error('Error saving switch:', err)
     }
@@ -101,20 +102,23 @@ export default function PromptCalculator() {
     if (!user || !results) return
     setIsSaving(true)
     try {
-      await supabase.from('prompt_logs').insert({
+      const { error } = await supabase.from('prompt_logs').insert({
         user_id: user.id,
         prompt_text: results.promptText,
         model_used: results.modelUsed.model,
         token_count: results.metrics.totalTokens,
+        efficiency_score: results.score,
         task_type: results.taskType,
         cost_usd: results.metrics.cost_usd,
         energy_kwh: results.metrics.energy_kwh,
         co2_grams: results.metrics.co2_grams,
         water_ml: results.metrics.water_ml
       })
+      if (error) throw error
       setSaveSuccess(true)
     } catch (err) {
       console.error('Error saving log:', err)
+      alert('Could not save to history. Please try again.')
     } finally {
       setIsSaving(false)
     }
