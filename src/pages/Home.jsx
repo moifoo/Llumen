@@ -1,59 +1,25 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Activity, Zap, Droplets, Cloud } from 'lucide-react'
-import { fallbackModels } from '../utils/models'
-import { supabase } from '../lib/supabase'
+import { MODELS } from '../utils/models'
+import { CLASS_MULTIPLIER } from '../utils/impact'
 
 export default function Home() {
-  const [stats, setStats] = useState({ energy: 0, co2: 0, water: 0, usdWasted: 12000000 })
-  const [models, setModels] = useState([])
+  const models = MODELS
+  const priceSpread = Math.round(Math.max(...models.map(m => m.output)) / Math.min(...models.map(m => m.output)))
   const [tickerIndex, setTickerIndex] = useState(0)
 
   const tickerTexts = [
-    "⚡ $0.03 per query — GPT-4 costs 200x more than phi-3-mini",
-    "🌿 4.3g CO₂ — emitted per GPT-4o prompt",
-    "💰 Save up to 95% — by switching to the right model"
+    "⚡ 0.24 Wh — Google's measured energy for a median Gemini text prompt",
+    "🌿 0.03 g CO₂e — Google's market-based figure for that same prompt",
+    "💰 Listed prices differ 100x — Claude Haiku 5.5 vs Claude Fable 5.1"
   ]
-
-  useEffect(() => {
-    // Simulated global stats ticker
-    const interval = setInterval(() => {
-      setStats(prev => ({
-        energy: prev.energy + Math.random() * 10,
-        co2: prev.co2 + Math.random() * 50,
-        water: prev.water + Math.random() * 20,
-        usdWasted: prev.usdWasted + 30
-      }))
-    }, 100)
-
-    return () => clearInterval(interval)
-  }, [])
 
   useEffect(() => {
     const tickerInterval = setInterval(() => {
       setTickerIndex(prev => (prev + 1) % tickerTexts.length)
     }, 4000)
     return () => clearInterval(tickerInterval)
-  }, [])
-
-  useEffect(() => {
-    async function loadModels() {
-      const { data } = await supabase.from('llm_coefficients').select('*')
-      if (data && data.length > 0) {
-        const mappedData = data.map(dbModel => {
-          const fbModel = fallbackModels.find(m => m.model === dbModel.model)
-          return {
-            ...dbModel,
-            cost_per_1k_input: dbModel.cost_per_1k_input ?? fbModel?.cost_per_1k_input ?? 0,
-            cost_per_1k_output: dbModel.cost_per_1k_output ?? fbModel?.cost_per_1k_output ?? 0
-          }
-        })
-        setModels(mappedData)
-      } else {
-        setModels(fallbackModels)
-      }
-    }
-    loadModels()
   }, [])
 
   return (
@@ -91,28 +57,28 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Live Stats */}
+      {/* Reference figures (published, not live) */}
       <section className="py-12 bg-forest border-y border-forest-light">
         <div className="max-w-6xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8 text-center items-start">
           <div>
-            <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">{(stats.energy * 1000).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</div>
-            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">kWh Consumed Today</div>
+            <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">0.24 Wh</div>
+            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">Energy of a median Gemini text prompt (Google)</div>
           </div>
           <div>
-            <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">{(stats.co2 * 100).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</div>
-            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">kg CO₂ Emitted Today</div>
+            <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">0.03 g</div>
+            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">CO₂e for that prompt, market-based (Google)</div>
           </div>
           <div>
-            <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">{(stats.water * 100).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</div>
-            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">Litres of Water Used</div>
+            <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">0.26 mL</div>
+            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">Water for that prompt (Google)</div>
           </div>
           <div>
-            <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">${(stats.usdWasted).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</div>
-            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">USD Wasted On Oversized Models Today</div>
+            <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">{priceSpread}x</div>
+            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">Output price spread across the models listed here</div>
           </div>
         </div>
-        <p className="text-center mt-8 text-[9px] font-mono text-gray-600 uppercase tracking-widest">
-          * Figures are estimates based on published research. Actual values may vary.
+        <p className="text-center mt-8 text-[9px] font-mono text-gray-600 uppercase tracking-widest px-4">
+          * The first three figures are Google's reported median for one Gemini Apps text prompt (May 2025). Other models and long prompts will differ. The price spread is calculated from the listed prices.
         </p>
       </section>
 
@@ -132,14 +98,14 @@ export default function Home() {
               <div className="absolute -right-4 -top-8 text-9xl font-bebas text-acid opacity-20 pointer-events-none">02</div>
               <h3 className="text-xl font-bebas tracking-wide mb-4 relative z-10">PICK YOUR MODEL</h3>
               <p className="text-xs font-mono text-gray-600 leading-relaxed relative z-10">
-                Select from 28 supported LLMs across OpenAI, Anthropic, Google, Meta, Mistral, and more. See real cost differences.
+                Compare current OpenAI and Anthropic models, or enter your own prices for any other model. See real cost differences.
               </p>
             </div>
             <div className="bg-white p-8 relative overflow-hidden shadow-sm">
               <div className="absolute -right-4 -top-8 text-9xl font-bebas text-acid opacity-20 pointer-events-none">03</div>
               <h3 className="text-xl font-bebas tracking-wide mb-4 relative z-10">SEE THE FULL PICTURE</h3>
               <p className="text-xs font-mono text-gray-600 leading-relaxed relative z-10">
-                Get an instant breakdown: efficiency score (0-100), API cost in USD, energy in kWh, CO₂ in grams, water in millilitres — plus which lighter model could do the same job for less.
+                Get an instant breakdown: exact API cost in USD, estimated energy, CO₂ and water with an uncertainty range — plus what the same tokens would cost on every other model.
               </p>
             </div>
           </div>
@@ -148,31 +114,25 @@ export default function Home() {
 
       {/* Model Showcase Marquee */}
       <section className="py-24 bg-forest overflow-hidden text-center">
-        <h2 className="text-5xl font-bebas text-white mb-6">28 MODELS. ONE COMPARISON.</h2>
+        <h2 className="text-5xl font-bebas text-white mb-6">{models.length} MODELS. ONE COMPARISON.</h2>
         <p className="text-xs font-mono text-gray-400 mb-16 uppercase tracking-widest">
           From the most powerful to the most efficient - see what your choice really costs.
         </p>
         <div className="flex space-x-6 animate-[marquee_40s_linear_infinite] whitespace-nowrap pl-6">
           {models.concat(models).map((model, i) => (
-            <div key={`${model.model}-${i}`} className="inline-block bg-forest-light border border-forest-lighter p-4 rounded min-w-[200px] text-left">
+            <div key={`${model.id}-${i}`} className="inline-block bg-forest-light border border-forest-lighter p-4 rounded min-w-[200px] text-left">
               <div className="text-[9px] text-[#4285f4] mb-1 font-mono uppercase tracking-widest">{model.provider}</div>
-              <div className="font-bebas tracking-wide text-white text-xl mb-4">{model.model}</div>
+              <div className="font-bebas tracking-wide text-white text-xl mb-4">{model.label}</div>
               <div className="space-y-1">
                 <div className="text-[10px] font-mono text-gray-300">
-                  <Zap className="inline w-3 h-3 text-acid mr-1"/> {model.energy_kwh} kWh/1k tok
+                  💰 ${model.input} in / ${model.output} out per 1M tokens
                 </div>
                 <div className="text-[10px] font-mono text-gray-300">
-                  <Cloud className="inline w-3 h-3 text-acid mr-1"/> {model.co2_grams}g CO₂/1k tok
-                </div>
-                <div className="text-[10px] font-mono text-gray-300">
-                  <Droplets className="inline w-3 h-3 text-[#4285f4] mr-1"/> {model.water_ml}ml /1k tok
-                </div>
-                <div className="text-[10px] font-mono text-gray-300">
-                  💰 ${((model.cost_per_1k_input + model.cost_per_1k_output) / 2 || 0).toFixed(5)} avg /1k tok
+                  <Zap className="inline w-3 h-3 text-acid mr-1"/> energy class: {model.energyClass}
                 </div>
               </div>
               <div className="mt-4 pt-3 border-t border-forest-lighter text-[9px] text-gray-500 font-mono tracking-widest uppercase">
-                {Math.round((model.co2_grams / 15.38) * 100)} % of max CO₂
+                {Math.round((CLASS_MULTIPLIER[model.energyClass] / 2) * 100)} % of largest-class energy
               </div>
             </div>
           ))}

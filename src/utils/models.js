@@ -1,30 +1,113 @@
-export const fallbackModels = [
-  { model: 'gpt-4o', provider: 'OpenAI', energy_kwh: 0.0087, co2_grams: 4.32, water_ml: 7.20, cost_per_1k_input: 0.0025, cost_per_1k_output: 0.01, capability_tier: 'mid' },
-  { model: 'gpt-4o-mini', provider: 'OpenAI', energy_kwh: 0.0021, co2_grams: 1.04, water_ml: 1.74, cost_per_1k_input: 0.00015, cost_per_1k_output: 0.0006, capability_tier: 'lightweight' },
-  { model: 'gpt-4-turbo', provider: 'OpenAI', energy_kwh: 0.0110, co2_grams: 5.46, water_ml: 9.10, cost_per_1k_input: 0.01, cost_per_1k_output: 0.03, capability_tier: 'heavy' },
-  { model: 'gpt-4', provider: 'OpenAI', energy_kwh: 0.0130, co2_grams: 6.45, water_ml: 10.75, cost_per_1k_input: 0.03, cost_per_1k_output: 0.06, capability_tier: 'heavy' },
-  { model: 'gpt-3.5-turbo', provider: 'OpenAI', energy_kwh: 0.0017, co2_grams: 0.84, water_ml: 1.40, cost_per_1k_input: 0.0005, cost_per_1k_output: 0.0015, capability_tier: 'lightweight' },
-  { model: 'o1', provider: 'OpenAI', energy_kwh: 0.0310, co2_grams: 15.38, water_ml: 25.60, cost_per_1k_input: 0.015, cost_per_1k_output: 0.06, capability_tier: 'heavy' },
-  { model: 'o1-mini', provider: 'OpenAI', energy_kwh: 0.0089, co2_grams: 4.41, water_ml: 7.35, cost_per_1k_input: 0.003, cost_per_1k_output: 0.012, capability_tier: 'mid' },
-  { model: 'claude-3-opus', provider: 'Anthropic', energy_kwh: 0.0075, co2_grams: 3.70, water_ml: 6.20, cost_per_1k_input: 0.015, cost_per_1k_output: 0.075, capability_tier: 'heavy' },
-  { model: 'claude-3-5-sonnet', provider: 'Anthropic', energy_kwh: 0.0042, co2_grams: 2.08, water_ml: 3.47, cost_per_1k_input: 0.003, cost_per_1k_output: 0.015, capability_tier: 'mid' },
-  { model: 'claude-3-sonnet', provider: 'Anthropic', energy_kwh: 0.0038, co2_grams: 1.90, water_ml: 3.15, cost_per_1k_input: 0.003, cost_per_1k_output: 0.015, capability_tier: 'mid' },
-  { model: 'claude-3-haiku', provider: 'Anthropic', energy_kwh: 0.0010, co2_grams: 0.50, water_ml: 0.83, cost_per_1k_input: 0.00025, cost_per_1k_output: 0.00125, capability_tier: 'lightweight' },
-  { model: 'claude-3-5-haiku', provider: 'Anthropic', energy_kwh: 0.0013, co2_grams: 0.64, water_ml: 1.07, cost_per_1k_input: 0.0008, cost_per_1k_output: 0.004, capability_tier: 'lightweight' },
-  { model: 'gemini-1.5-pro', provider: 'Google', energy_kwh: 0.0065, co2_grams: 3.22, water_ml: 5.38, cost_per_1k_input: 0.00125, cost_per_1k_output: 0.005, capability_tier: 'mid' },
-  { model: 'gemini-1.5-flash', provider: 'Google', energy_kwh: 0.0018, co2_grams: 0.89, water_ml: 1.49, cost_per_1k_input: 0.000075, cost_per_1k_output: 0.0003, capability_tier: 'lightweight' },
-  { model: 'gemini-2.0-flash', provider: 'Google', energy_kwh: 0.0015, co2_grams: 0.74, water_ml: 1.24, cost_per_1k_input: 0.0001, cost_per_1k_output: 0.0004, capability_tier: 'lightweight' },
-  { model: 'gemini-ultra', provider: 'Google', energy_kwh: 0.0140, co2_grams: 6.94, water_ml: 11.57, cost_per_1k_input: 0.013, cost_per_1k_output: 0.039, capability_tier: 'heavy' },
-  { model: 'llama-3-70b', provider: 'Meta', energy_kwh: 0.0045, co2_grams: 2.23, water_ml: 3.72, cost_per_1k_input: 0.0009, cost_per_1k_output: 0.0009, capability_tier: 'mid' },
-  { model: 'llama-3-8b', provider: 'Meta', energy_kwh: 0.0011, co2_grams: 0.55, water_ml: 0.91, cost_per_1k_input: 0.0002, cost_per_1k_output: 0.0002, capability_tier: 'lightweight' },
-  { model: 'llama-3.1-405b', provider: 'Meta', energy_kwh: 0.0180, co2_grams: 8.93, water_ml: 14.88, cost_per_1k_input: 0.003, cost_per_1k_output: 0.003, capability_tier: 'heavy' },
-  { model: 'mistral-large', provider: 'Mistral', energy_kwh: 0.0040, co2_grams: 1.98, water_ml: 3.30, cost_per_1k_input: 0.002, cost_per_1k_output: 0.006, capability_tier: 'mid' },
-  { model: 'mistral-small', provider: 'Mistral', energy_kwh: 0.0014, co2_grams: 0.69, water_ml: 1.16, cost_per_1k_input: 0.0002, cost_per_1k_output: 0.0006, capability_tier: 'lightweight' },
-  { model: 'mixtral-8x7b', provider: 'Mistral', energy_kwh: 0.0029, co2_grams: 1.44, water_ml: 2.40, cost_per_1k_input: 0.0006, cost_per_1k_output: 0.0006, capability_tier: 'mid' },
-  { model: 'command-r-plus', provider: 'Cohere', energy_kwh: 0.0055, co2_grams: 2.73, water_ml: 4.55, cost_per_1k_input: 0.0025, cost_per_1k_output: 0.01, capability_tier: 'mid' },
-  { model: 'command-r', provider: 'Cohere', energy_kwh: 0.0022, co2_grams: 1.09, water_ml: 1.82, cost_per_1k_input: 0.00015, cost_per_1k_output: 0.00015, capability_tier: 'lightweight' },
-  { model: 'dbrx', provider: 'Databricks', energy_kwh: 0.0095, co2_grams: 4.71, water_ml: 7.85, cost_per_1k_input: 0.00075, cost_per_1k_output: 0.00075, capability_tier: 'mid' },
-  { model: 'grok-1', provider: 'xAI', energy_kwh: 0.0078, co2_grams: 3.87, water_ml: 6.45, cost_per_1k_input: 0.005, cost_per_1k_output: 0.015, capability_tier: 'mid' },
-  { model: 'phi-3-medium', provider: 'Microsoft', energy_kwh: 0.0019, co2_grams: 0.94, water_ml: 1.57, cost_per_1k_input: 0.0001, cost_per_1k_output: 0.0001, capability_tier: 'lightweight' },
-  { model: 'phi-3-mini', provider: 'Microsoft', energy_kwh: 0.0007, co2_grams: 0.35, water_ml: 0.58, cost_per_1k_input: 0.00005, cost_per_1k_output: 0.00005, capability_tier: 'lightweight' }
+// Model catalog. Prices are USD per 1M tokens, taken from the sources noted below.
+// Every entry carries the date the price was last checked. Prices change often:
+// re-check the `source` link and update `checked` when you edit a row.
+//
+// `energyClass` is NOT a measurement. No provider has published per-model energy for
+// these models, so each one is assigned a size class (see impact.js for what that means).
+
+export const PRICES_CHECKED = '2026-11-29'
+
+export const MODELS = [
+  // ---- Anthropic (list prices, Anthropic pricing page / launch coverage) ----
+  {
+    id: 'claude-opus-5-5', label: 'Claude Opus 5.5', provider: 'Anthropic',
+    aliases: ['claude-opus-5.5', 'opus-5.5'],
+    input: 4, output: 20, cachedInput: 0.2, cacheWriteMultiplier: 1.25,
+    energyClass: 'large', checked: PRICES_CHECKED,
+    source: 'https://platform.claude.com/docs/en/about-claude/pricing'
+  },
+  {
+    id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', provider: 'Anthropic',
+    aliases: ['claude-sonnet-5.5', 'sonnet-5.5'],
+    input: 2, output: 10, cachedInput: 0.1, cacheWriteMultiplier: 1.25,
+    energyClass: 'mid', checked: PRICES_CHECKED,
+    source: 'https://platform.claude.com/docs/en/about-claude/pricing'
+  },
+  {
+    id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', provider: 'Anthropic',
+    aliases: ['claude-haiku-5.5', 'haiku-5.5'],
+    input: 0.1, output: 0.5, cachedInput: 0.01, cacheWriteMultiplier: 1.25,
+    // Prompts over 100k tokens are billed at higher rates.
+    longContext: { threshold: 100000, input: 0.5, output: 2.5 },
+    energyClass: 'small', checked: PRICES_CHECKED,
+    source: 'https://platform.claude.com/docs/en/about-claude/pricing'
+  },
+  {
+    id: 'claude-fable-5-1', label: 'Claude Fable 5.1', provider: 'Anthropic',
+    aliases: ['claude-fable-5.1', 'claude-fable-5-2', 'claude-fable-5.2', 'claude-fable-5'],
+    input: 10, output: 50, cachedInput: null, cacheWriteMultiplier: 1.25,
+    energyClass: 'large', checked: PRICES_CHECKED,
+    note: 'Price shown is Fable 5.1. Fable 5.2 was not separately confirmed; verify before relying on it.',
+    source: 'https://platform.claude.com/docs/en/about-claude/pricing'
+  },
+
+  // ---- OpenAI (launch coverage; verify against developers.openai.com pricing) ----
+  {
+    id: 'gpt-6-astra', label: 'GPT-6 Astra', provider: 'OpenAI',
+    aliases: ['gpt-6-astra'],
+    input: 10, output: 50, cachedInput: 1, cacheWriteMultiplier: null,
+    energyClass: 'large', checked: PRICES_CHECKED,
+    source: 'https://developers.openai.com/api/docs/pricing'
+  },
+  {
+    id: 'gpt-6-sol', label: 'GPT-6 Sol', provider: 'OpenAI',
+    aliases: ['gpt-6-sol'],
+    input: 2, output: 10, cachedInput: null, cacheWriteMultiplier: null,
+    energyClass: 'mid', checked: PRICES_CHECKED,
+    source: 'https://developers.openai.com/api/docs/pricing'
+  },
+  {
+    id: 'gpt-6-1-terra', label: 'GPT-6.1 Terra', provider: 'OpenAI',
+    aliases: ['gpt-6.1-terra', 'gpt-6-terra'],
+    input: 1, output: 5, cachedInput: 0.05, cacheWriteMultiplier: null,
+    energyClass: 'mid', checked: PRICES_CHECKED,
+    source: 'https://developers.openai.com/api/docs/pricing'
+  },
+  {
+    id: 'gpt-6-luna', label: 'GPT-6 Luna', provider: 'OpenAI',
+    aliases: ['gpt-6-luna'],
+    input: 0.1, output: 0.5, cachedInput: null, cacheWriteMultiplier: null,
+    energyClass: 'small', checked: PRICES_CHECKED,
+    source: 'https://developers.openai.com/api/docs/pricing'
+  }
 ]
+
+export const CUSTOM_MODEL_ID = 'custom'
+
+// Build a one-off model from user-entered prices (for anything not in the catalog).
+export function makeCustomModel({ label, input, output, energyClass }) {
+  return {
+    id: CUSTOM_MODEL_ID,
+    label: label || 'Custom model',
+    provider: 'Custom',
+    aliases: [],
+    input: Number(input) || 0,
+    output: Number(output) || 0,
+    cachedInput: null,
+    cacheWriteMultiplier: null,
+    energyClass: energyClass || 'mid',
+    checked: 'user-entered',
+    source: null
+  }
+}
+
+export function normalizeModelName(name) {
+  return String(name || '')
+    .toLowerCase()
+    .trim()
+    .replace(/^(openai|anthropic)[/:]/, '')
+    .replace(/-\d{4}-?\d{2}-?\d{2}$/, '') // strip -20261001 / -2026-10-01 date suffixes
+    .replace(/\./g, '-')
+    .replace(/\s+/g, '-')
+}
+
+// Find a catalog model from an API model string. Returns null if nothing matches.
+export function findModel(name, models = MODELS) {
+  const n = normalizeModelName(name)
+  if (!n) return null
+  return (
+    models.find(m => [m.id, ...m.aliases].some(a => normalizeModelName(a) === n)) ||
+    models.find(m => [m.id, ...m.aliases].some(a => n.startsWith(normalizeModelName(a)))) ||
+    null
+  )
+}

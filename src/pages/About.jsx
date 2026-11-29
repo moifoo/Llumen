@@ -10,12 +10,9 @@ export default function About() {
         <section className="bg-forest-light border border-forest-lighter p-8 rounded-xl">
           <h2 className="text-3xl font-bebas text-white mb-6 tracking-wide">Pillar 1: Efficiency</h2>
           <p className="text-gray-300 mb-4 leading-relaxed">
-            LLumen's primary metric is the Efficiency Score (0-100). Most people use GPT-4 or other heavy models for tasks that a lightweight model handles just as well. Using the wrong model for the task is like using a sledgehammer to crack a nut.
-          </p>
+            LLumen's Efficiency Score (0-100) shows how much less energy a model uses than the most energy-intensive size class, for the same tokens. Most people reach for the biggest model by default, even when a smaller one handles the job. Using the wrong model for the task is like using a sledgehammer to crack a nut.</p>
           <p className="text-gray-300 mb-4 leading-relaxed">
-            We classify models into three capability tiers: <strong>lightweight</strong>, <strong>mid</strong>, and <strong>heavy</strong>. 
-            The Efficiency Score penalises overkill — a heavy model on a simple task scores low regardless of how "green" it is in isolation. The score is calculated from both the model's environmental profile AND how well it matches the task complexity.
-          </p>
+            Energy figures are estimates, not measurements. They are anchored to published per-query numbers from Google, Epoch AI and Microsoft Research, and each model is assigned a size class (small, mid or large). The calculator shows an uncertainty range and explains its method, and the Real usage tab uses exact token counts from your own API responses.</p>
         </section>
 
         <section className="bg-forest-light border border-forest-lighter p-8 rounded-xl">
@@ -24,8 +21,7 @@ export default function About() {
             AI API costs add up fast. For example, GPT-4 costs up to 60x more per token than phi-3-mini. Developers and teams routinely overspend on model selection by defaulting to the most capable model for every task.
           </p>
           <p className="text-gray-300 mb-4 leading-relaxed">
-            LLumen shows the real USD cost per query for all 28 supported models. Our built-in ROI calculator shows exactly how much switching models saves annually at scale. At 10,000 queries per month, switching from GPT-4 to a matched lightweight model can save hundreds of dollars per year.
-          </p>
+            API cost is exact arithmetic on listed per-million-token prices, including cached-input and long-context rates where they apply. Paste your real API usage and LLumen prices every call, then shows what the same tokens would cost on every other model. Prices change often, so each model lists the date it was last checked.</p>
         </section>
 
         <section className="bg-forest-light border border-forest-lighter p-8 rounded-xl">
