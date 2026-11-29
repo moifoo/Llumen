@@ -1,12 +1,10 @@
-// Token counting.
+// Token counting for the "Estimate a prompt" tab.
 //
-// OpenAI's o200k_base tokenizer is public, so counts for OpenAI-style tokenization are exact
-// for the models that use it (GPT-4o / 4.1 era). For newer OpenAI models it is the best public
-// proxy. Anthropic and Google tokenizers are not published as offline libraries, so for those
-// the o200k_base count is only an approximation.
-//
-// The only way to get exact counts for any model is the `usage` object the API returns.
-// That's what the "Real usage" tab is for.
+// This is an APPROXIMATION unless the model is known to use OpenAI's public o200k_base
+// tokenizer (GPT-4o family). Other providers use their own tokenizers: Anthropic documents that
+// its 4.7-and-later models produce about 30% more tokens than earlier ones for the same text,
+// and the exact count differs by content. The only exact numbers are the `usage` values an API
+// returns, which is what the "Real usage" tab uses.
 
 let encoderPromise = null
 
@@ -32,20 +30,19 @@ export async function countTokens(text, model) {
   try {
     const enc = await getEncoder()
     const tokens = enc.encode(text, [], []).length
-    const isOpenAI = model?.provider === 'OpenAI'
+    const exact = model?.tokenizer === 'o200k'
     return {
       tokens,
-      method: isOpenAI
-        ? 'o200k_base (OpenAI public tokenizer; exact for GPT-4o-era, proxy for newer models)'
-        : 'o200k_base proxy (this provider\'s own tokenizer is not public, so this is approximate)',
-      exact: false
+      exact,
+      method: exact
+        ? 'o200k_base tokenizer (matches this model)'
+        : 'Approximate: o200k_base proxy, not this model\'s own tokenizer'
     }
   } catch {
-    // Tokenizer failed to load (offline, blocked). Fall back to the rough rule of thumb and say so.
     return {
       tokens: Math.ceil(text.length / 4),
-      method: 'characters / 4 fallback (tokenizer unavailable)',
-      exact: false
+      exact: false,
+      method: 'Rough guess: characters / 4 (tokenizer failed to load)'
     }
   }
 }

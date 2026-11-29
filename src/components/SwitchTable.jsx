@@ -7,7 +7,7 @@ export default function SwitchTable({ switches }) {
 
   if (!switches || switches.length === 0) return (
     <div className="text-center py-12 bg-[#163229] border border-[#2a5245] rounded-xl text-gray-400">
-      No switches recorded yet. Run the calculator and switch to a greener model to see data here.
+      No switches recorded yet. Run the calculator and log a switch to a cheaper model to see data here.
     </div>
   )
 
@@ -15,7 +15,7 @@ export default function SwitchTable({ switches }) {
   const paginatedSwitches = switches.slice((page - 1) * rowsPerPage, page * rowsPerPage)
 
   const exportCSV = () => {
-    const headers = ['Date', 'Original Model', 'Switched To', 'Tokens', 'Cost Saved (USD)', 'Energy Saved (kWh)', 'CO2 Saved (g)', 'Water Saved (ml)']
+    const headers = ['Date', 'Original Model', 'Switched To', 'Tokens', 'Cost Saved (USD)']
     const csvContent = [
       headers.join(','),
       ...switches.map(s => [
@@ -23,10 +23,7 @@ export default function SwitchTable({ switches }) {
         `"${s.original_model}"`,
         `"${s.switched_to_model}"`,
         s.token_count,
-        s.cost_saved_usd,
-        s.energy_saved_kwh,
-        s.co2_saved_grams,
-        s.water_saved_ml
+        s.cost_saved_usd
       ].join(','))
     ].join('\n')
 
@@ -59,9 +56,8 @@ export default function SwitchTable({ switches }) {
               <th className="px-4 py-3">Date</th>
               <th className="px-4 py-3">Original Model</th>
               <th className="px-4 py-3">Switched To</th>
+              <th className="px-4 py-3 text-right">Tokens</th>
               <th className="px-4 py-3 text-right">Cost Saved</th>
-              <th className="px-4 py-3 text-right">CO₂ Saved</th>
-              <th className="px-4 py-3 text-right">Energy Saved</th>
             </tr>
           </thead>
           <tbody>
@@ -76,9 +72,8 @@ export default function SwitchTable({ switches }) {
                     {s.switched_to_model}
                   </span>
                 </td>
+                <td className="px-4 py-3 text-right font-mono text-xs">{(s.token_count || 0).toLocaleString()}</td>
                 <td className="px-4 py-3 text-right font-mono text-xs text-[#7fff00]">${s.cost_saved_usd.toFixed(6)}</td>
-                <td className="px-4 py-3 text-right font-mono text-xs text-[#7fff00]">{s.co2_saved_grams.toFixed(4)}g</td>
-                <td className="px-4 py-3 text-right font-mono text-xs text-[#7fff00]">{s.energy_saved_kwh.toFixed(6)}kWh</td>
               </tr>
             ))}
           </tbody>

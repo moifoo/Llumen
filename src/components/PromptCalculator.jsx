@@ -1,29 +1,27 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { MODELS, CUSTOM_MODEL_ID, makeCustomModel, PRICES_CHECKED } from '../utils/models'
-import { classifyPrompt } from '../utils/classifier'
 import { countTokens } from '../utils/tokenizer'
 import { parseUsage } from '../utils/usageImport'
-import { computeRun, efficiencyScore, GRID, CLASS_MULTIPLIER, ENERGY_SOURCES } from '../utils/impact'
-import { getEnergyEquivalent, getCo2Equivalent, getWaterEquivalent } from '../utils/equivalents'
+import { computeRun, PRICE_MODES } from '../utils/cost'
 import { useAuth } from '../context/AuthContext'
-import EfficiencyBadge from './EfficiencyBadge'
 import ComparisonTable from './ComparisonTable'
-import { Zap, Droplets, Cloud, DollarSign, Save, Loader2 } from 'lucide-react'
+import { DollarSign, Hash, ArrowDownToLine, ArrowUpFromLine, Save, Loader2 } from 'lucide-react'
 
 const inputCls = 'w-full bg-forest-light border border-forest-lighter rounded-lg p-3 text-white font-mono text-xs focus:outline-none focus:border-acid transition-colors'
 const labelCls = 'block text-[10px] uppercase tracking-widest text-gray-500 mb-2 font-mono'
 
 const sum = (rows, key) => rows.reduce((a, r) => a + (r[key] || 0), 0)
-const fmtRange = (v, digits) => `${v.low.toFixed(digits)} – ${v.high.toFixed(digits)}`
+const fmtUsd = n => (n < 0.01 ? `$${n.toFixed(6)}` : `$${n.toFixed(4)}`)
+const fmtInt = n => Math.round(n).toLocaleString()
 
 export default function PromptCalculator() {
   const { user, openAuthModal } = useAuth()
 
   const [tab, setTab] = useState('estimate')
-  const [gridKey, setGridKey] = useState('location')
-  const [modelId, setModelId] = useState(MODELS[1].id)
-  const [custom, setCustom] = useState({ label: '', input: '', output: '', energyClass: 'mid' })
+  const [mode, setMode] = useState('standard')
+  const [modelId, setModelId] = useState('claude-sonnet-5-5')
+  const [custom, setCustom] = useState({ label: '', input: '', output: '', cachedInput: '' })
 
   // estimate tab
   const [prompt, setPrompt] = useState('')
@@ -45,17 +43,15 @@ export default function PromptCalculator() {
   const reset = () => { setResults(null); setError(''); setSaveSuccess(false) }
 
   const finish = (source, rows, extra) => {
-    const withRuns = rows.map(r => ({
-      ...r,
-      run: computeRun(r.model, r, gridKey)
-    }))
+    const withRuns = rows.map(r => ({ ...r, run: computeRun(r.model, r, mode) }))
     const tokens = {
       input: sum(rows, 'input'),
       output: sum(rows, 'output'),
       cached: sum(rows, 'cached'),
-      cacheWrite: sum(rows, 'cacheWrite')
+      cacheWrite: sum(rows, 'cacheWrite'),
+      cacheWrite1h: sum(rows, 'cacheWrite1h')
     }
-    // Model that handled the most tokens is "current" for comparison and switch logging.
+    // The model that handled the most tokens is "current" for comparison and switch logging.
     const byModel = {}
     withRuns.forEach(r => { byModel[r.model.id] = (byModel[r.model.id] || 0) + r.run.totalTokens })
     const mainId = Object.keys(byModel).sort((a, b) => byModel[b] - byModel[a])[0]
@@ -66,10 +62,8 @@ export default function PromptCalculator() {
       rows: withRuns,
       tokens,
       main,
+      mixedModels: Object.keys(byModel).length > 1,
       costUsd: withRuns.reduce((a, r) => a + r.run.costUsd, 0),
-      energyWh: ['mid', 'low', 'high'].reduce((o, k) => ({ ...o, [k]: withRuns.reduce((a, r) => a + r.run.energyWh[k], 0) }), {}),
-      co2Grams: ['mid', 'low', 'high'].reduce((o, k) => ({ ...o, [k]: withRuns.reduce((a, r) => a + r.run.co2Grams[k], 0) }), {}),
-      waterMl: ['mid', 'low', 'high'].reduce((o, k) => ({ ...o, [k]: withRuns.reduce((a, r) => a + r.run.waterMl[k], 0) }), {}),
       ...extra
     })
   }
@@ -79,11 +73,11 @@ export default function PromptCalculator() {
     reset()
     setBusy(true)
     try {
-      const { tokens, method } = await countTokens(prompt, selected)
+      const { tokens, method, exact } = await countTokens(prompt, selected)
       finish('estimate', [{
         model: selected, assumedModel: false,
-        input: tokens, output: Math.max(0, Number(expectedOutput) || 0), cached: 0, cacheWrite: 0
-      }], { tokenMethod: method, promptText: prompt, taskType: classifyPrompt(prompt) })
+        input: tokens, output: Math.max(0, Number(expectedOutput) || 0), cached: 0, cacheWrite: 0, cacheWrite1h: 0
+      }], { tokenMethod: method, tokensExact: exact, promptText: prompt })
     } catch (e) {
       setError('Could not calculate: ' + e.message)
     } finally {
@@ -97,8 +91,8 @@ export default function PromptCalculator() {
     if (rows.length === 0) { setError(errors.join(' ')); return }
     finish('usage', rows, {
       tokenMethod: 'Exact: token counts from the API usage data you provided',
+      tokensExact: true,
       promptText: null,
-      taskType: 'other',
       warnings: errors,
       assumedCount: rows.filter(r => r.assumedModel).length
     })
@@ -120,16 +114,11 @@ export default function PromptCalculator() {
         prompt_text: results.source === 'estimate' ? results.promptText : `[API usage import] ${r.model.label}`,
         model_used: r.model.label,
         token_count: r.run.totalTokens,
-        input_tokens: r.input + r.cached + r.cacheWrite,
+        input_tokens: r.input + r.cached + r.cacheWrite + r.cacheWrite1h,
         output_tokens: r.output,
-        token_method: results.source === 'usage' ? 'api_usage' : 'estimate',
+        token_method: results.source === 'usage' ? 'api_usage' : (results.tokensExact ? 'tokenizer_exact' : 'tokenizer_approx'),
         data_source: results.source,
-        efficiency_score: efficiencyScore(r.model),
-        task_type: results.taskType,
-        cost_usd: r.run.costUsd,
-        energy_kwh: r.run.energyWh.mid / 1000,
-        co2_grams: r.run.co2Grams.mid,
-        water_ml: r.run.waterMl.mid
+        cost_usd: r.run.costUsd
       }))
       const { error } = await supabase.from('prompt_logs').insert(records)
       if (error) throw error
@@ -149,10 +138,7 @@ export default function PromptCalculator() {
       original_model: results.main.label,
       switched_to_model: toModel.label,
       token_count: fromRun.totalTokens,
-      cost_saved_usd: Math.max(0, fromRun.costUsd - toRun.costUsd),
-      energy_saved_kwh: Math.max(0, fromRun.energyWh.mid - toRun.energyWh.mid) / 1000,
-      co2_saved_grams: Math.max(0, fromRun.co2Grams.mid - toRun.co2Grams.mid),
-      water_saved_ml: Math.max(0, fromRun.waterMl.mid - toRun.waterMl.mid)
+      cost_saved_usd: Math.max(0, fromRun.costUsd - toRun.costUsd)
     })
     if (error) { console.error('Error saving switch:', error); alert('Could not log the switch.') }
   }
@@ -160,6 +146,8 @@ export default function PromptCalculator() {
   const tabBtn = id => `px-4 py-2 text-[10px] font-mono uppercase tracking-widest border-b-2 transition-colors ${
     tab === id ? 'border-acid text-acid' : 'border-transparent text-gray-500 hover:text-white'
   }`
+
+  const costIsExact = results?.source === 'usage'
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8">
@@ -174,7 +162,7 @@ export default function PromptCalculator() {
             <label className={labelCls}>Enter your prompt</label>
             <textarea
               className={`${inputCls} h-32 p-4 text-sm resize-y mb-4`}
-              placeholder="Paste the prompt you want to measure..."
+              placeholder="Paste the prompt you want to price..."
               value={prompt}
               onChange={e => setPrompt(e.target.value)}
             />
@@ -189,7 +177,7 @@ export default function PromptCalculator() {
               onChange={e => setUsageText(e.target.value)}
             />
             <div className="flex items-center justify-between mb-4 text-[10px] font-mono text-gray-500">
-              <span>Cached tokens and Anthropic cache reads/writes are priced correctly.</span>
+              <span>Cached tokens and Anthropic cache reads and writes are priced correctly.</span>
               <label className="cursor-pointer hover:text-acid uppercase tracking-widest">
                 Upload file
                 <input type="file" accept=".json,.csv,.txt" className="hidden" onChange={handleFile} />
@@ -217,9 +205,9 @@ export default function PromptCalculator() {
             </div>
           )}
           <div>
-            <label className={labelCls}>Carbon accounting</label>
-            <select className={`${inputCls} appearance-none`} value={gridKey} onChange={e => setGridKey(e.target.value)}>
-              {Object.entries(GRID).map(([k, g]) => <option key={k} value={k}>{g.label}</option>)}
+            <label className={labelCls}>Pricing mode</label>
+            <select className={`${inputCls} appearance-none`} value={mode} onChange={e => setMode(e.target.value)}>
+              {Object.entries(PRICE_MODES).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
             </select>
           </div>
         </div>
@@ -229,12 +217,7 @@ export default function PromptCalculator() {
             <div><label className={labelCls}>Name</label><input className={inputCls} value={custom.label} onChange={e => setCustom({ ...custom, label: e.target.value })} /></div>
             <div><label className={labelCls}>$ / 1M input</label><input type="number" min="0" step="any" className={inputCls} value={custom.input} onChange={e => setCustom({ ...custom, input: e.target.value })} /></div>
             <div><label className={labelCls}>$ / 1M output</label><input type="number" min="0" step="any" className={inputCls} value={custom.output} onChange={e => setCustom({ ...custom, output: e.target.value })} /></div>
-            <div>
-              <label className={labelCls}>Size class</label>
-              <select className={`${inputCls} appearance-none`} value={custom.energyClass} onChange={e => setCustom({ ...custom, energyClass: e.target.value })}>
-                <option value="small">Small</option><option value="mid">Mid</option><option value="large">Large</option>
-              </select>
-            </div>
+            <div><label className={labelCls}>$ / 1M cached (optional)</label><input type="number" min="0" step="any" className={inputCls} value={custom.cachedInput} onChange={e => setCustom({ ...custom, cachedInput: e.target.value })} /></div>
           </div>
         )}
 
@@ -252,59 +235,56 @@ export default function PromptCalculator() {
       {results && (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-gray-400">
-            <span>
-              {results.tokens.input.toLocaleString()} input
-              {results.tokens.cached > 0 && ` + ${results.tokens.cached.toLocaleString()} cached`}
-              {results.tokens.cacheWrite > 0 && ` + ${results.tokens.cacheWrite.toLocaleString()} cache-write`}
-              {' + '}{results.tokens.output.toLocaleString()} output tokens
-              {results.rows.length > 1 && ` across ${results.rows.length} calls`}
-            </span>
-            <span>•</span>
-            <span className={`px-2 py-0.5 rounded border ${results.source === 'usage' ? 'border-acid text-acid' : 'border-forest-lighter'}`}>
+            <span className={`px-2 py-0.5 rounded border ${results.tokensExact ? 'border-acid text-acid' : 'border-amber-400 text-amber-400'}`}>
               {results.tokenMethod}
             </span>
+            {results.rows.length > 1 && <span>• {results.rows.length} calls</span>}
+            {mode !== 'standard' && <span>• {PRICE_MODES[mode].label}</span>}
           </div>
 
+          {!results.tokensExact && results.source === 'estimate' && (
+            <p className="text-[10px] font-mono text-amber-400">
+              This is an approximation, so the cost below is approximate too. Your response length is also a guess. For exact numbers, use the Real usage tab with the usage data from your API responses.
+            </p>
+          )}
           {results.assumedCount > 0 && (
             <p className="text-[10px] font-mono text-amber-400">
-              {results.assumedCount} row(s) had no recognised model, so {selected.label} was assumed for them.
+              {results.assumedCount} row(s) had a model name that isn't in the catalog, so {selected.label} was used for them.
             </p>
           )}
           {results.warnings?.length > 0 && (
             <p className="text-[10px] font-mono text-amber-400">{results.warnings.join(' ')}</p>
           )}
 
-          <EfficiencyBadge score={efficiencyScore(results.main)} />
-
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Metric icon={DollarSign} label="API cost (exact)" value={`$${results.costUsd < 0.01 ? results.costUsd.toFixed(6) : results.costUsd.toFixed(4)}`} sub="from listed prices" />
-            <Metric icon={Zap} label="Energy (estimate)" value={`${results.energyWh.mid.toFixed(3)} Wh`} sub={`range ${fmtRange(results.energyWh, 3)} Wh`} extra={getEnergyEquivalent(results.energyWh.mid / 1000)} />
-            <Metric icon={Cloud} label="CO₂ (estimate)" value={`${results.co2Grams.mid.toFixed(3)} g`} sub={`range ${fmtRange(results.co2Grams, 3)} g`} extra={getCo2Equivalent(results.co2Grams.mid)} />
-            <Metric icon={Droplets} label="Water (estimate)" value={`${results.waterMl.mid.toFixed(3)} mL`} sub={`range ${fmtRange(results.waterMl, 3)} mL`} extra={getWaterEquivalent(results.waterMl.mid)} />
+            <Metric icon={DollarSign} label={costIsExact ? 'API cost (exact)' : 'API cost (approx.)'} value={fmtUsd(results.costUsd)} sub="from listed prices" />
+            <Metric icon={ArrowDownToLine} label="Input tokens" value={fmtInt(results.tokens.input + results.tokens.cacheWrite + results.tokens.cacheWrite1h)}
+              sub={results.tokens.cached > 0 ? `+ ${fmtInt(results.tokens.cached)} cache reads` : 'uncached'} />
+            <Metric icon={ArrowUpFromLine} label="Output tokens" value={fmtInt(results.tokens.output)} sub={results.source === 'estimate' ? 'your expected length' : 'incl. reasoning'} />
+            <Metric icon={Hash} label="Total tokens" value={fmtInt(results.rows.reduce((a, r) => a + r.run.totalTokens, 0))} sub={results.rows.length > 1 ? `across ${results.rows.length} calls` : 'this call'} />
           </div>
 
           <ComparisonTable
             models={catalog}
             tokens={results.tokens}
             current={results.main}
-            gridKey={gridKey}
+            mode={mode}
             isLoggedIn={!!user}
             onSignIn={() => openAuthModal('login')}
             onLogSwitch={handleLogSwitch}
           />
+          {results.mixedModels && (
+            <p className="text-[10px] font-mono text-gray-600">
+              This import mixes several models. The comparison prices all tokens together against {results.main.label}, the model with the most tokens.
+            </p>
+          )}
 
           <details className="bg-forest border border-forest-light rounded-xl p-6 text-[11px] font-mono text-gray-400 leading-relaxed">
             <summary className="cursor-pointer text-gray-300 uppercase tracking-widest text-[10px]">How these numbers are calculated</summary>
             <div className="mt-4 space-y-3">
-              <p><span className="text-white">Cost</span> is exact: tokens × the listed per-million price (checked {PRICES_CHECKED}; prices change, so confirm on the provider's pricing page). Cache and long-context rates are applied where known.</p>
-              <p><span className="text-white">Energy</span> is an estimate, not a measurement. No provider has published per-model energy for these models. It is anchored to published figures for a typical text query (about 0.3 Wh): Google measured 0.24 Wh for a median Gemini prompt, Epoch AI estimates about 0.3 Wh for GPT-4o, and Microsoft Research models a median of 0.31 Wh (interquartile range 0.16–0.60). The range shown is that interquartile spread.</p>
-              <p>Each model is assigned a size class (small ×{CLASS_MULTIPLIER.small}, mid ×{CLASS_MULTIPLIER.mid}, large ×{CLASS_MULTIPLIER.large}). That class is an assumption, so treat differences between models as indicative only. The model is linear in prompt length and under-estimates very long prompts (Epoch estimates about 40 Wh at 100k input tokens). Reasoning tokens count as output, so they are only captured exactly when you import real usage.</p>
-              <p><span className="text-white">CO₂ and water</span> use Google's reported ratios (0.09 g location-based or 0.03 g market-based CO₂ and 0.26 mL water per 0.24 Wh). Real values vary by data center and grid.</p>
-              <p className="text-gray-500">Sources:{' '}
-                {ENERGY_SOURCES.map((s, i) => (
-                  <span key={s.url}><a className="underline hover:text-acid" href={s.url} target="_blank" rel="noreferrer">{s.label}</a>{i < ENERGY_SOURCES.length - 1 ? '; ' : ''}</span>
-                ))}
-              </p>
+              <p><span className="text-white">Cost</span> is tokens × the listed per-million price, taken from each provider's own pricing page and last checked {PRICES_CHECKED}. Cached-input rates, Anthropic cache-write rates (1.25× for 5-minute, 2× for 1-hour) and long-context tiers are applied where the provider lists them. Prices change, so confirm on the provider's page before relying on them.</p>
+              <p><span className="text-white">Tokens</span> are exact only on the Real usage tab, where they come straight from the API's usage numbers. On the Estimate tab they come from OpenAI's public o200k_base tokenizer, which matches GPT-4o models but is only an approximation for other providers (Anthropic documents that its newer models produce about 30% more tokens than older ones for the same text). Reasoning tokens are billed as output, so they are only captured when you import real usage.</p>
+              <p><span className="text-white">Not included:</span> fast-mode and other premium processing rates, tool and web-search charges, and any negotiated discounts. Pricing mode only applies the flat multipliers shown.</p>
             </div>
           </details>
 
@@ -332,7 +312,7 @@ export default function PromptCalculator() {
   )
 }
 
-function Metric({ icon: Icon, label, value, sub, extra }) {
+function Metric({ icon: Icon, label, value, sub }) {
   return (
     <div className="bg-forest border border-forest-light p-4 rounded-xl flex items-start space-x-4">
       <div className="p-2 bg-acid/10 rounded-lg"><Icon className="w-5 h-5 text-acid" /></div>
@@ -340,7 +320,6 @@ function Metric({ icon: Icon, label, value, sub, extra }) {
         <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase mb-1">{label}</div>
         <div className="text-xl font-bebas tracking-wide text-white">{value}</div>
         <div className="text-[10px] text-gray-600 font-mono mt-1">{sub}</div>
-        {extra && <div className="text-[10px] text-gray-600 font-mono mt-1">{extra}</div>}
       </div>
     </div>
   )

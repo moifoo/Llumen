@@ -1,18 +1,18 @@
 import { useState } from 'react'
-import { computeRun } from '../utils/impact'
+import { computeRun } from '../utils/cost'
 import { ArrowDown } from 'lucide-react'
 
 const fmtUsd = n => (n < 0.01 ? `$${n.toFixed(6)}` : `$${n.toFixed(4)}`)
 
-// Same tokens, every catalog model. Cost is exact; energy is the estimate (mid value).
-export default function ComparisonTable({ models, tokens, current, gridKey, isLoggedIn, onSignIn, onLogSwitch }) {
+// The same tokens priced on every catalog model. Exact arithmetic on listed prices.
+export default function ComparisonTable({ models, tokens, current, mode, isLoggedIn, onSignIn, onLogSwitch }) {
   const [logged, setLogged] = useState({})
 
   const rows = models
-    .map(m => ({ model: m, run: computeRun(m, tokens, gridKey) }))
+    .map(m => ({ model: m, run: computeRun(m, tokens, mode) }))
     .sort((a, b) => a.run.costUsd - b.run.costUsd)
 
-  const currentRun = computeRun(current, tokens, gridKey)
+  const currentRun = computeRun(current, tokens, mode)
 
   return (
     <div className="bg-forest border border-forest-light rounded-xl p-6">
@@ -20,7 +20,7 @@ export default function ComparisonTable({ models, tokens, current, gridKey, isLo
         Same tokens on every model
       </div>
       <p className="text-[10px] text-gray-600 font-mono mb-4">
-        Cost is exact for the token counts above. Energy is an estimate. Cheaper or lower-energy does not mean equal quality: check the model suits your task.
+        Prices are exact for the token counts above. Token counts are held fixed, but a different model may use a different number of tokens for the same text and may need more or fewer output tokens. Cheaper does not mean equal quality.
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-xs font-mono">
@@ -28,7 +28,6 @@ export default function ComparisonTable({ models, tokens, current, gridKey, isLo
             <tr className="text-gray-500 text-[10px] uppercase tracking-widest text-left">
               <th className="py-2 pr-4">Model</th>
               <th className="py-2 pr-4">Cost</th>
-              <th className="py-2 pr-4">Energy (est.)</th>
               <th className="py-2 pr-4">vs current</th>
               <th className="py-2" />
             </tr>
@@ -46,7 +45,6 @@ export default function ComparisonTable({ models, tokens, current, gridKey, isLo
                     <span className="text-gray-600"> · {model.provider}</span>
                   </td>
                   <td className="py-2 pr-4">{fmtUsd(run.costUsd)}</td>
-                  <td className="py-2 pr-4">{run.energyWh.mid.toFixed(3)} Wh</td>
                   <td className="py-2 pr-4">
                     {isCurrent ? 'current' : cheaper ? (
                       <span className="inline-flex items-center text-acid"><ArrowDown className="w-3 h-3 mr-1" />{pct.toFixed(0)}% cheaper</span>

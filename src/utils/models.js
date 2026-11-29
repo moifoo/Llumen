@@ -1,81 +1,58 @@
-// Model catalog. Prices are USD per 1M tokens, taken from the sources noted below.
-// Every entry carries the date the price was last checked. Prices change often:
-// re-check the `source` link and update `checked` when you edit a row.
+// Model catalog. Prices are USD per 1M tokens, copied from the providers' own pricing pages:
+//   Anthropic: https://platform.claude.com/docs/en/about-claude/pricing
+//   OpenAI:    https://developers.openai.com/api/docs/pricing
+// Prices change often. When you edit a row, re-check the source page and update `checked`.
+// Prices are for STANDARD processing (not batch, not fast mode, no regional uplift).
 //
-// `energyClass` is NOT a measurement. No provider has published per-model energy for
-// these models, so each one is assigned a size class (see impact.js for what that means).
+// Fields
+//   input / output     base price per 1M tokens
+//   cachedInput        price per 1M cache-read tokens (null = not priced separately, billed as input)
+//   cacheWrite5m/1h    multiplier on the input price for cache-creation tokens (Anthropic)
+//   longContext        higher rates once the prompt exceeds `threshold` tokens
+//   tokenizer          'o200k' when OpenAI's public o200k_base tokenizer is known to match
 
-export const PRICES_CHECKED = '2026-11-29'
+export const PRICES_CHECKED = '2026-11-30'
+
+const ANTHROPIC_SRC = 'https://platform.claude.com/docs/en/about-claude/pricing'
+const OPENAI_SRC = 'https://developers.openai.com/api/docs/pricing'
+
+const anthropic = m => ({
+  provider: 'Anthropic', source: ANTHROPIC_SRC, checked: PRICES_CHECKED,
+  cacheWrite5m: 1.25, cacheWrite1h: 2, ...m
+})
+const openai = m => ({
+  provider: 'OpenAI', source: OPENAI_SRC, checked: PRICES_CHECKED,
+  cacheWrite5m: null, cacheWrite1h: null, ...m
+})
+
+// OpenAI long-context tier applies above 272K input tokens.
+const OAI_LONG = 272000
 
 export const MODELS = [
-  // ---- Anthropic (list prices, Anthropic pricing page / launch coverage) ----
-  {
-    id: 'claude-opus-5-5', label: 'Claude Opus 5.5', provider: 'Anthropic',
-    aliases: ['claude-opus-5.5', 'opus-5.5'],
-    input: 4, output: 20, cachedInput: 0.2, cacheWriteMultiplier: 1.25,
-    energyClass: 'large', checked: PRICES_CHECKED,
-    source: 'https://platform.claude.com/docs/en/about-claude/pricing'
-  },
-  {
-    id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', provider: 'Anthropic',
-    aliases: ['claude-sonnet-5.5', 'sonnet-5.5'],
-    input: 2, output: 10, cachedInput: 0.1, cacheWriteMultiplier: 1.25,
-    energyClass: 'mid', checked: PRICES_CHECKED,
-    source: 'https://platform.claude.com/docs/en/about-claude/pricing'
-  },
-  {
-    id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', provider: 'Anthropic',
-    aliases: ['claude-haiku-5.5', 'haiku-5.5'],
-    input: 0.1, output: 0.5, cachedInput: 0.01, cacheWriteMultiplier: 1.25,
-    // Prompts over 100k tokens are billed at higher rates.
-    longContext: { threshold: 100000, input: 0.5, output: 2.5 },
-    energyClass: 'small', checked: PRICES_CHECKED,
-    source: 'https://platform.claude.com/docs/en/about-claude/pricing'
-  },
-  {
-    id: 'claude-fable-5-1', label: 'Claude Fable 5.1', provider: 'Anthropic',
-    aliases: ['claude-fable-5.1', 'claude-fable-5-2', 'claude-fable-5.2', 'claude-fable-5'],
-    input: 10, output: 50, cachedInput: null, cacheWriteMultiplier: 1.25,
-    energyClass: 'large', checked: PRICES_CHECKED,
-    note: 'Price shown is Fable 5.1. Fable 5.2 was not separately confirmed; verify before relying on it.',
-    source: 'https://platform.claude.com/docs/en/about-claude/pricing'
-  },
+  anthropic({ id: 'claude-fable-5-2', label: 'Claude Fable 5.2', aliases: [], input: 8, output: 40, cachedInput: 0.2 }),
+  anthropic({ id: 'claude-opus-5-5', label: 'Claude Opus 5.5', aliases: [], input: 4, output: 20, cachedInput: 0.2 }),
+  anthropic({ id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', aliases: [], input: 2, output: 10, cachedInput: 0.1 }),
+  anthropic({
+    id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', aliases: [], input: 0.1, output: 0.5, cachedInput: 0.01,
+    // Prompt length counts all input tokens, including cache reads and writes.
+    longContext: { threshold: 100000, input: 0.5, output: 2.5, cachedInput: 0.05 }
+  }),
 
-  // ---- OpenAI (launch coverage; verify against developers.openai.com pricing) ----
-  {
-    id: 'gpt-6-astra', label: 'GPT-6 Astra', provider: 'OpenAI',
-    aliases: ['gpt-6-astra'],
-    input: 10, output: 50, cachedInput: 1, cacheWriteMultiplier: null,
-    energyClass: 'large', checked: PRICES_CHECKED,
-    source: 'https://developers.openai.com/api/docs/pricing'
-  },
-  {
-    id: 'gpt-6-sol', label: 'GPT-6 Sol', provider: 'OpenAI',
-    aliases: ['gpt-6-sol'],
-    input: 2, output: 10, cachedInput: null, cacheWriteMultiplier: null,
-    energyClass: 'mid', checked: PRICES_CHECKED,
-    source: 'https://developers.openai.com/api/docs/pricing'
-  },
-  {
-    id: 'gpt-6-1-terra', label: 'GPT-6.1 Terra', provider: 'OpenAI',
-    aliases: ['gpt-6.1-terra', 'gpt-6-terra'],
-    input: 1, output: 5, cachedInput: 0.05, cacheWriteMultiplier: null,
-    energyClass: 'mid', checked: PRICES_CHECKED,
-    source: 'https://developers.openai.com/api/docs/pricing'
-  },
-  {
-    id: 'gpt-6-luna', label: 'GPT-6 Luna', provider: 'OpenAI',
-    aliases: ['gpt-6-luna'],
-    input: 0.1, output: 0.5, cachedInput: null, cacheWriteMultiplier: null,
-    energyClass: 'small', checked: PRICES_CHECKED,
-    source: 'https://developers.openai.com/api/docs/pricing'
-  }
+  openai({ id: 'gpt-6-2-astra', label: 'GPT-6.2 Astra', aliases: ['gpt-6.2-astra'], input: 8, output: 40, cachedInput: 0.4, longContext: { threshold: OAI_LONG, input: 16, output: 60, cachedInput: 0.8 } }),
+  openai({ id: 'gpt-6-astra', label: 'GPT-6 Astra', aliases: [], input: 10, output: 50, cachedInput: 1, longContext: { threshold: OAI_LONG, input: 20, output: 75, cachedInput: 2 } }),
+  openai({ id: 'gpt-6-2-sol', label: 'GPT-6.2 Sol', aliases: ['gpt-6.2-sol'], input: 2, output: 10, cachedInput: 0.1, longContext: { threshold: OAI_LONG, input: 4, output: 15, cachedInput: 0.2 } }),
+  openai({ id: 'gpt-6-1-sol', label: 'GPT-6.1 Sol', aliases: ['gpt-6.1-sol'], input: 2, output: 10, cachedInput: 0.1, longContext: { threshold: OAI_LONG, input: 4, output: 15, cachedInput: 0.2 } }),
+  openai({ id: 'gpt-6-sol', label: 'GPT-6 Sol', aliases: [], input: 2, output: 10, cachedInput: 0.2, longContext: { threshold: OAI_LONG, input: 4, output: 15, cachedInput: 0.4 } }),
+  openai({ id: 'gpt-6-1-terra', label: 'GPT-6.1 Terra', aliases: ['gpt-6.1-terra'], input: 1, output: 5, cachedInput: 0.05, longContext: { threshold: OAI_LONG, input: 2, output: 7.5, cachedInput: 0.1 } }),
+  openai({ id: 'gpt-6-luna', label: 'GPT-6 Luna', aliases: [], input: 0.1, output: 0.5, cachedInput: 0.01, longContext: { threshold: OAI_LONG, input: 0.2, output: 0.75, cachedInput: 0.02 } }),
+  openai({ id: 'gpt-4o', label: 'GPT-4o', aliases: [], input: 2.5, output: 10, cachedInput: 1.25, tokenizer: 'o200k' }),
+  openai({ id: 'gpt-4o-mini', label: 'GPT-4o mini', aliases: [], input: 0.15, output: 0.6, cachedInput: 0.075, tokenizer: 'o200k' })
 ]
 
 export const CUSTOM_MODEL_ID = 'custom'
 
 // Build a one-off model from user-entered prices (for anything not in the catalog).
-export function makeCustomModel({ label, input, output, energyClass }) {
+export function makeCustomModel({ label, input, output, cachedInput }) {
   return {
     id: CUSTOM_MODEL_ID,
     label: label || 'Custom model',
@@ -83,9 +60,9 @@ export function makeCustomModel({ label, input, output, energyClass }) {
     aliases: [],
     input: Number(input) || 0,
     output: Number(output) || 0,
-    cachedInput: null,
-    cacheWriteMultiplier: null,
-    energyClass: energyClass || 'mid',
+    cachedInput: cachedInput === '' || cachedInput == null ? null : Number(cachedInput),
+    cacheWrite5m: null,
+    cacheWrite1h: null,
     checked: 'user-entered',
     source: null
   }
@@ -101,13 +78,11 @@ export function normalizeModelName(name) {
     .replace(/\s+/g, '-')
 }
 
-// Find a catalog model from an API model string. Returns null if nothing matches.
+// Strict match only. A near-miss (for example a different model that shares a prefix)
+// would be priced wrongly, so anything not matched exactly returns null and the caller
+// flags the row instead of guessing.
 export function findModel(name, models = MODELS) {
   const n = normalizeModelName(name)
   if (!n) return null
-  return (
-    models.find(m => [m.id, ...m.aliases].some(a => normalizeModelName(a) === n)) ||
-    models.find(m => [m.id, ...m.aliases].some(a => n.startsWith(normalizeModelName(a)))) ||
-    null
-  )
+  return models.find(m => [m.id, ...m.aliases].some(a => normalizeModelName(a) === n)) || null
 }

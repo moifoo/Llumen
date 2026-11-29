@@ -2,7 +2,7 @@
 
 > *See the real cost of every prompt.*
 
-A browser-based tool that shows the real cost of AI prompts. Count tokens with a real tokenizer or import your actual API usage, and LLumen works out the **exact API cost** and an **estimated energy, CO₂ and water footprint** (with an uncertainty range), then shows what the same tokens would cost on every other model. Built with React, Vite, Tailwind and Supabase.
+A browser-based tool that prices AI prompts exactly. Paste your API usage to get the true cost of every call, or paste a prompt to count its tokens, then see what the same tokens would cost on every other model. Prices come straight from the providers' pricing pages. Built with React, Vite, Tailwind and Supabase.
 
 **[▶ Try it live](https://YOUR-APP.vercel.app)**
 
@@ -14,13 +14,13 @@ A browser-based tool that shows the real cost of AI prompts. Count tokens with a
 
 ## Features
 
-- **Real tokenizer**: prompts are counted with OpenAI's public `o200k_base` tokenizer (via `js-tiktoken`), not a characters ÷ 4 guess.
-- **Real usage import (exact)**: paste API responses (JSON) or a CSV and LLumen uses the token counts your provider actually billed, including cached input, Anthropic cache reads/writes and reasoning tokens.
-- **Exact cost**: tokens × listed per-million prices, with cached-input and long-context rates applied where they exist. Every price has a source link and a "last checked" date.
-- **Sourced footprint estimate**: energy, CO₂ and water anchored to published figures from Google, Epoch AI and Microsoft Research, shown as a range, with the method explained in the app.
-- **Same tokens, every model**: cost and estimated energy side by side, with one-click switch logging.
-- **Custom models**: enter your own prices for any model not in the catalog.
-- **Dashboard and history**: charts of your usage and a log of saved prompts and imported API calls (private per user).
+- **Real usage import (exact)**: paste API responses (JSON) or a CSV and LLumen uses the token counts your provider actually billed, including cached input, Anthropic cache reads and writes (5-minute and 1-hour) and reasoning tokens.
+- **Exact cost**: tokens × listed per-million prices, with cached-input rates and long-context tiers applied where the provider lists them. Every model shows its source link and the date its price was last checked.
+- **Estimate a prompt**: counts tokens with OpenAI's public `o200k_base` tokenizer (via `js-tiktoken`). This matches GPT-4o models and is labelled as an approximation for everything else.
+- **Pricing modes**: standard, Batch API (50% off) or US-only inference (+10%).
+- **Same tokens, every model**: cost side by side, with one-click switch logging for exact savings.
+- **Custom models**: enter your own prices (including a cached-input price) for any model not in the catalog.
+- **Dashboard and history**: spend, tokens and savings over time, with CSV export (private per user).
 - **Accounts**: sign up and log in with Supabase Auth.
 - **Contact form**: submissions are stored in Supabase.
 
@@ -100,46 +100,41 @@ Hosted on Vercel (Netlify works the same way).
     ├── components/       calculator, comparison table, charts, navbar, auth modal...
     └── utils/
         ├── models.js        model catalog: prices, source links, check dates
-        ├── impact.js        cost and energy/CO₂/water model, with all constants and sources
-        ├── tokenizer.js     token counting (o200k_base)
-        ├── usageImport.js   parses real API usage (JSON/CSV)
-        ├── classifier.js    labels a prompt's task type for history
-        └── equivalents.js   real-world comparisons
+        ├── cost.js          exact cost arithmetic (cache, long-context, pricing modes)
+        ├── tokenizer.js     token counting for the Estimate tab (o200k_base)
+        └── usageImport.js   parses real API usage (JSON/CSV)
 ```
 
 ## How it works
 
-1. **Tokens**: in *Estimate* mode your prompt is tokenized with `o200k_base`, and you set the expected response length. In *Real usage* mode, token counts come straight from the API `usage` data you paste in, so they are exact.
-2. **Cost (exact)**: `input × input price + output × output price`, plus cached-input pricing, Anthropic cache-write pricing and long-context rates where a model has them.
-3. **Energy (estimate)**: `class multiplier × (0.0002 Wh × input tokens + 0.0004 Wh × output tokens)`. The coefficients are calibrated so a 500-in/500-out query is 0.30 Wh, matching published estimates for a typical text query (Google: 0.24 Wh median Gemini prompt; Epoch AI: about 0.3 Wh for GPT-4o; Microsoft Research: median 0.31 Wh, interquartile range 0.16–0.60 Wh). The range shown is that interquartile spread.
-4. **CO₂ and water**: Google's reported ratios per 0.24 Wh: 0.09 g CO₂e (location-based) or 0.03 g (market-based), and 0.26 mL water.
-5. **Efficiency Score**: how much less energy the model uses than the largest size class for the same tokens. It is relative, not absolute.
-6. **Saving results**: logged-in users can save each calculation, or every call from an imported usage file, to `prompt_logs`. Row Level Security means users only see their own rows.
-
-All constants and their sources live in `src/utils/impact.js`.
+1. **Tokens**: on the *Real usage* tab, token counts come straight from the API `usage` data you paste in, so they are exact. On the *Estimate* tab your prompt is tokenized with `o200k_base` and you set the expected response length, so the result is an approximation unless the model uses that tokenizer.
+2. **Cost**: `input × input price + output × output price + cached × cached price + cache writes × write price`. If a prompt exceeds a model's long-context threshold (100K tokens for Claude Haiku 5.5, 272K for the OpenAI GPT-6 models), the higher long-context rates apply to the whole request, as the providers specify.
+3. **Usage formats**: OpenAI's `prompt_tokens` includes cached tokens, so cached tokens are subtracted before pricing. Anthropic's `input_tokens` excludes cache reads and writes, so they are priced separately.
+4. **Comparison**: the same token counts are priced on every catalog model.
+5. **Saving results**: logged-in users can save each calculation, or every call from an imported usage file, to `prompt_logs`, and log a switch to `model_switches` (the saving is the exact price difference). Row Level Security means users only see their own rows.
 
 ## Updating prices and adding a model
 
-Edit `src/utils/models.js`. Each entry needs the per-million input and output price, a size class (`small`, `mid` or `large`), a source link and a `checked` date. Provider prices change often, so re-check the source link whenever you edit a row. Models not in the catalog can be used right away via **Custom model** in the calculator.
+Edit `src/utils/models.js`. Each entry needs the per-million input and output prices, the cached-input price if the provider lists one, any long-context tier, a source link and a `checked` date. Copy prices from the provider's own pricing page ([Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), [OpenAI](https://developers.openai.com/api/docs/pricing)) and update `checked`. Model names in imported usage are matched exactly (date suffixes are ignored), so a name that isn't in the catalog is flagged rather than guessed. Models not in the catalog can be priced right away via **Custom model** in the calculator.
 
 ## Limitations
 
-- **Energy, CO₂ and water are estimates.** No provider has published per-model energy for the models in the catalog. The size classes (small ×0.25, mid ×1, large ×2) are an assumption, so differences between models are indicative only. Replace them if a provider publishes measurements.
-- **The energy model is linear in prompt length** and under-estimates very long prompts (Epoch AI estimates about 40 Wh at 100k input tokens).
-- **Exact tokens need real usage.** Anthropic and Google tokenizers are not available offline, and the OpenAI tokenizer is only confirmed for GPT-4o-era models. Estimate mode is a good approximation; the Real usage tab is exact.
-- **Reasoning tokens** are billed as output, so Estimate mode under-counts them unless you raise the expected response length.
-- **Prices were checked on 2026-11-29** from provider pages and launch coverage. Verify against the provider's pricing page before relying on them for budgeting.
+- **Estimate-tab token counts are approximate** except for GPT-4o models. Anthropic and Google tokenizers aren't available offline, and Anthropic documents that its newer models produce about 30% more tokens than older ones for the same text. Use the Real usage tab for exact numbers.
+- **Response length is a guess** on the Estimate tab, and reasoning tokens (billed as output) are only captured when you import real usage.
+- **Standard pricing only.** Fast-mode and other premium rates, tool and web-search charges, regional uplifts other than the +10% option, and negotiated discounts are not modelled.
+- **The comparison table holds token counts fixed.** A different model may tokenize the same text differently and may need a different amount of output, and cheaper does not mean equal quality.
+- **Prices were checked on 2026-11-30.** They change often, so confirm on the provider's page before relying on them for budgeting.
+- **No energy, carbon or water figures.** Providers haven't published per-model measurements for current models, and published estimates for similar queries differ by an order of magnitude, so LLumen doesn't show per-prompt numbers it can't stand behind.
 
 ## Roadmap
 
-- Add Google, Meta and Mistral models once their prices are verified
-- Per-model energy measurements when providers publish them
-- A superlinear long-context energy term
+- Add Google, Meta and Mistral models once their prices are verified from official pages
 - Fetch live prices from a maintained pricing source
-- Export history as CSV
+- Accept Anthropic and OpenAI usage-export files directly
+- Per-prompt environmental figures, if providers publish per-model measurements
 
 ## Credits
 
-- Energy methodology: [Google, "Measuring the environmental impact of delivering AI at Google scale"](https://arxiv.org/abs/2508.15734), [Epoch AI](https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use), [Microsoft Research](https://www.microsoft.com/en-us/research/?p=1170806)
+- Pricing: [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) and [OpenAI](https://developers.openai.com/api/docs/pricing) pricing pages
 - Tokenizer: [js-tiktoken](https://github.com/dqbd/tiktoken)
 - Icons: [Lucide](https://lucide.dev) · Charts: [Recharts](https://recharts.org) · Backend: [Supabase](https://supabase.com)

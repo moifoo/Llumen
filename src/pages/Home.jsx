@@ -1,18 +1,20 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Activity, Zap, Droplets, Cloud } from 'lucide-react'
 import { MODELS } from '../utils/models'
-import { CLASS_MULTIPLIER } from '../utils/impact'
 
 export default function Home() {
   const models = MODELS
-  const priceSpread = Math.round(Math.max(...models.map(m => m.output)) / Math.min(...models.map(m => m.output)))
+  const outputs = models.map(m => m.output)
+  const priceSpread = Math.round(Math.max(...outputs) / Math.min(...outputs))
+  const cacheDiscount = Math.round(
+    Math.max(...models.filter(m => m.cachedInput != null).map(m => (1 - m.cachedInput / m.input) * 100))
+  )
   const [tickerIndex, setTickerIndex] = useState(0)
 
   const tickerTexts = [
-    "⚡ 0.24 Wh — Google's measured energy for a median Gemini text prompt",
-    "🌿 0.03 g CO₂e — Google's market-based figure for that same prompt",
-    "💰 Listed prices differ 100x — Claude Haiku 5.5 vs Claude Fable 5.1"
+    `💰 Listed output prices differ ${priceSpread}x across these models`,
+    `⚡ Cached input costs up to ${cacheDiscount}% less than regular input`,
+    '🔢 Paste your API usage to price every call exactly'
   ]
 
   useEffect(() => {
@@ -31,8 +33,8 @@ export default function Home() {
         </h1>
         
         <p className="max-w-2xl text-xs sm:text-sm text-gray-400 font-mono mb-8 leading-relaxed">
-          LLumen shows you the real cost of every AI prompt — money spent, energy<br className="hidden sm:block" />
-          consumed, CO₂ emitted. Pick smarter models. Save more.
+          LLumen shows you the real cost of every AI prompt — exact tokens,<br className="hidden sm:block" />
+          exact prices, every model side by side. Pick smarter. Spend less.
         </p>
         
         <div className="flex items-center text-xs font-mono text-gray-400 mb-12 h-6 transition-all duration-500">
@@ -57,28 +59,24 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Reference figures (published, not live) */}
+      {/* Facts computed from the catalog */}
       <section className="py-12 bg-forest border-y border-forest-light">
-        <div className="max-w-6xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8 text-center items-start">
+        <div className="max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-3 gap-8 text-center items-start">
           <div>
-            <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">0.24 Wh</div>
-            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">Energy of a median Gemini text prompt (Google)</div>
-          </div>
-          <div>
-            <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">0.03 g</div>
-            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">CO₂e for that prompt, market-based (Google)</div>
-          </div>
-          <div>
-            <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">0.26 mL</div>
-            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">Water for that prompt (Google)</div>
+            <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">{models.length}</div>
+            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">Models with prices copied from provider pages</div>
           </div>
           <div>
             <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">{priceSpread}x</div>
-            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">Output price spread across the models listed here</div>
+            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">Output price spread across them</div>
+          </div>
+          <div>
+            <div className="text-4xl sm:text-5xl font-bebas text-acid mb-2">{cacheDiscount}%</div>
+            <div className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">Largest cached-input discount</div>
           </div>
         </div>
         <p className="text-center mt-8 text-[9px] font-mono text-gray-600 uppercase tracking-widest px-4">
-          * The first three figures are Google's reported median for one Gemini Apps text prompt (May 2025). Other models and long prompts will differ. The price spread is calculated from the listed prices.
+          * Calculated from the listed standard prices. Prices change, so each model shows the date it was last checked.
         </p>
       </section>
 
@@ -91,21 +89,21 @@ export default function Home() {
               <div className="absolute -right-4 -top-8 text-9xl font-bebas text-acid opacity-20 pointer-events-none">01</div>
               <h3 className="text-xl font-bebas tracking-wide mb-4 relative z-10">PASTE YOUR PROMPT</h3>
               <p className="text-xs font-mono text-gray-600 leading-relaxed relative z-10">
-                Type or paste any prompt you've sent to an AI. LLumen counts the tokens and identifies the task type automatically.
+                Paste a prompt to count its tokens, or paste the usage data from your API responses for exact numbers.
               </p>
             </div>
             <div className="bg-white p-8 relative overflow-hidden shadow-sm">
               <div className="absolute -right-4 -top-8 text-9xl font-bebas text-acid opacity-20 pointer-events-none">02</div>
               <h3 className="text-xl font-bebas tracking-wide mb-4 relative z-10">PICK YOUR MODEL</h3>
               <p className="text-xs font-mono text-gray-600 leading-relaxed relative z-10">
-                Compare current OpenAI and Anthropic models, or enter your own prices for any other model. See real cost differences.
+                Choose a current OpenAI or Anthropic model, or enter your own prices for any other model.
               </p>
             </div>
             <div className="bg-white p-8 relative overflow-hidden shadow-sm">
               <div className="absolute -right-4 -top-8 text-9xl font-bebas text-acid opacity-20 pointer-events-none">03</div>
               <h3 className="text-xl font-bebas tracking-wide mb-4 relative z-10">SEE THE FULL PICTURE</h3>
               <p className="text-xs font-mono text-gray-600 leading-relaxed relative z-10">
-                Get an instant breakdown: exact API cost in USD, estimated energy, CO₂ and water with an uncertainty range — plus what the same tokens would cost on every other model.
+                Get the API cost in USD, including cached-token and long-context pricing, plus what the same tokens would cost on every other model.
               </p>
             </div>
           </div>
@@ -116,7 +114,7 @@ export default function Home() {
       <section className="py-24 bg-forest overflow-hidden text-center">
         <h2 className="text-5xl font-bebas text-white mb-6">{models.length} MODELS. ONE COMPARISON.</h2>
         <p className="text-xs font-mono text-gray-400 mb-16 uppercase tracking-widest">
-          From the most powerful to the most efficient - see what your choice really costs.
+          From the most capable to the cheapest - see what your choice really costs.
         </p>
         <div className="flex space-x-6 animate-[marquee_40s_linear_infinite] whitespace-nowrap pl-6">
           {models.concat(models).map((model, i) => (
@@ -125,14 +123,16 @@ export default function Home() {
               <div className="font-bebas tracking-wide text-white text-xl mb-4">{model.label}</div>
               <div className="space-y-1">
                 <div className="text-[10px] font-mono text-gray-300">
-                  💰 ${model.input} in / ${model.output} out per 1M tokens
+                  💰 ${model.input} in / ${model.output} out <br/> per 1M tokens
                 </div>
-                <div className="text-[10px] font-mono text-gray-300">
-                  <Zap className="inline w-3 h-3 text-acid mr-1"/> energy class: {model.energyClass}
-                </div>
+                {model.cachedInput != null && (
+                  <div className="text-[10px] font-mono text-gray-300">
+                    ⚡ ${model.cachedInput} per 1M cached tokens
+                  </div>
+                )}
               </div>
               <div className="mt-4 pt-3 border-t border-forest-lighter text-[9px] text-gray-500 font-mono tracking-widest uppercase">
-                {Math.round((CLASS_MULTIPLIER[model.energyClass] / 2) * 100)} % of largest-class energy
+                Checked {model.checked}
               </div>
             </div>
           ))}
@@ -145,34 +145,15 @@ export default function Home() {
         `}</style>
       </section>
 
-      {/* Quote Section */}
-      <section className="py-24 bg-[#081512]">
-        <div className="max-w-4xl mx-auto px-4 text-center">
-          <blockquote className="text-3xl sm:text-5xl font-bebas text-white mb-6 leading-tight">
-            "TRAINING GPT-3 EMITTED AS MUCH CARBON<br/>AS A CAR DRIVING 700,000 KILOMETRES."
-          </blockquote>
-          <cite className="text-gray-500 text-[10px] font-mono uppercase tracking-widest block mb-12">
-            — University of Massachusetts Amherst, 2019
-          </cite>
-
-          <blockquote className="text-2xl sm:text-3xl font-bebas text-white mb-4 leading-tight opacity-80">
-            "The global AI industry could consume as much electricity as a country the size of the Netherlands by 2027."
-          </blockquote>
-          <cite className="text-gray-500 text-[10px] font-mono uppercase tracking-widest block">
-            — Goldman Sachs, 2024
-          </cite>
-        </div>
-      </section>
-
       {/* Final CTA */}
       <section className="py-32 bg-acid text-center">
         <h2 className="text-6xl font-bebas text-forest mb-4">START COUNTING.</h2>
-        <p className="text-xs font-mono text-forest mb-10 tracking-widest uppercase">Free to use. No credit card. See your efficiency score instantly.</p>
+        <p className="text-xs font-mono text-forest mb-10 tracking-widest uppercase">Free to use. No credit card. See exact costs instantly.</p>
         <Link
           to="/calculator"
           className="inline-flex items-center justify-center px-8 py-3 text-xs font-mono tracking-widest uppercase font-bold text-white bg-forest hover:bg-[#081512] transition-colors"
         >
-          Calculate My Score &rarr;
+          Calculate My Costs &rarr;
         </Link>
       </section>
     </div>

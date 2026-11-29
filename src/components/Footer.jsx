@@ -20,9 +20,6 @@ export default function Footer() {
           </div>
           <div className="mt-8 md:mt-0 md:order-1 flex flex-col md:flex-row items-center space-y-2 md:space-y-0 md:space-x-2 text-center md:text-left text-sm text-gray-400 font-sans">
             <p>&copy; {new Date().getFullYear()} LLumen.</p>
-            <p className="flex items-center">
-              Made with <Heart className="w-4 h-4 mx-1 text-[#7fff00]" /> for the planet.
-            </p>
           </div>
         </div>
       </div>

@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
-import { taskTypeLabels } from '../utils/classifier'
 import HistoryTable from '../components/HistoryTable'
 import SwitchTable from '../components/SwitchTable'
 
@@ -54,24 +53,23 @@ export default function History() {
 
     if (activeTab === 'prompts') {
       filename = 'llumen_prompts.csv'
-      csvContent = 'Date,Prompt,Model,Tokens,Task Type,Cost (USD),Energy (kWh),CO2 (g),Water (ml),Score\n'
+      csvContent = 'Date,Prompt,Model,Source,Input Tokens,Output Tokens,Total Tokens,Cost (USD)\n'
       if (logs && logs.length > 0) {
         logs.forEach(row => {
           if (!row) return
           const date = row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : ''
           const promptSafe = row.prompt_text ? `"${row.prompt_text.replace(/"/g, '""')}"` : '""'
-          const displayTask = taskTypeLabels[row.task_type] || row.task_type || ''
-          csvContent += `${date},${promptSafe},${row.model_used || ''},${row.token_count || 0},${displayTask},${row.cost_usd || 0},${row.energy_kwh || 0},${row.co2_grams || 0},${row.water_ml || 0},${row.efficiency_score || 0}\n`
+          csvContent += `${date},${promptSafe},${row.model_used || ''},${row.data_source || ''},${row.input_tokens ?? ''},${row.output_tokens ?? ''},${row.token_count || 0},${row.cost_usd || 0}\n`
         })
       }
     } else {
       filename = 'llumen_switches.csv'
-      csvContent = 'Date,Original Model,Switched To,Tokens,Cost Saved (USD),CO2 Saved (g),Energy Saved (kWh)\n'
+      csvContent = 'Date,Original Model,Switched To,Tokens,Cost Saved (USD)\n'
       if (switches && switches.length > 0) {
         switches.forEach(row => {
           if (!row) return
           const date = row.created_at ? new Date(row.created_at).toISOString().split('T')[0] : ''
-          csvContent += `${date},${row.original_model || ''},${row.switched_to_model || ''},${row.token_count || 0},${row.cost_saved_usd || 0},${row.co2_saved_grams || 0},${row.energy_saved_kwh || 0}\n`
+          csvContent += `${date},${row.original_model || ''},${row.switched_to_model || ''},${row.token_count || 0},${row.cost_saved_usd || 0}\n`
         })
       }
     }
@@ -92,7 +90,7 @@ export default function History() {
       <div className="max-w-7xl mx-auto space-y-8">
         <div className="border-b border-forest-light pb-6">
           <h1 className="text-5xl font-bebas text-white mb-2 tracking-wide uppercase">History Log</h1>
-          <p className="text-xs text-gray-400 font-mono tracking-wide">Detailed records of your analyzed prompts and smarter model switches</p>
+          <p className="text-xs text-gray-400 font-mono tracking-wide">Records of your calculated prompts, imported API calls and model switches</p>
         </div>
 
         <div className="flex justify-between items-center">

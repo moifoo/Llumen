@@ -7,7 +7,9 @@ import { findModel } from './models'
 //      OpenAI:    usage.prompt_tokens / completion_tokens (or input_tokens / output_tokens),
 //                 cached = usage.prompt_tokens_details.cached_tokens (included in prompt_tokens)
 //      Anthropic: usage.input_tokens / output_tokens, cache_read_input_tokens,
-//                 cache_creation_input_tokens (all separate from input_tokens)
+//                 cache_creation_input_tokens (all separate from input_tokens).
+//                 If usage.cache_creation.ephemeral_1h_input_tokens is present, those
+//                 tokens are priced at the 1-hour cache-write rate.
 //  - CSV with a header row: model,input_tokens,output_tokens[,cached_tokens]
 //      cached_tokens is treated as a SUBSET of input_tokens (OpenAI style).
 
@@ -30,11 +32,14 @@ function fromUsageObject(obj) {
   let input = num(rawIn)
   let cached = 0
   let cacheWrite = 0
+  let cacheWrite1h = 0
 
   if (anthropicStyle) {
     // Anthropic: input_tokens excludes cache reads and writes.
     cached = num(usage.cache_read_input_tokens)
-    cacheWrite = num(usage.cache_creation_input_tokens)
+    const totalWrite = num(usage.cache_creation_input_tokens)
+    cacheWrite1h = Math.min(totalWrite, num(usage.cache_creation?.ephemeral_1h_input_tokens))
+    cacheWrite = totalWrite - cacheWrite1h
   } else {
     // OpenAI: cached tokens are already counted inside the input/prompt total.
     cached = num(
@@ -43,7 +48,7 @@ function fromUsageObject(obj) {
     input = Math.max(0, input - cached)
   }
 
-  return { modelName, input, output: num(rawOut), cached, cacheWrite }
+  return { modelName, input, output: num(rawOut), cached, cacheWrite, cacheWrite1h }
 }
 
 function parseCSV(text) {
@@ -66,12 +71,13 @@ function parseCSV(text) {
       input: Math.max(0, num(c[iIn]) - cached),
       output: num(c[iOut]),
       cached,
-      cacheWrite: 0
+      cacheWrite: 0,
+      cacheWrite1h: 0
     }
   })
 }
 
-// Returns { rows, errors }. Each row: { model, modelName, assumedModel, input, output, cached, cacheWrite }
+// Returns { rows, errors }. Each row: { model, modelName, assumedModel, input, output, cached, cacheWrite, cacheWrite1h }
 export function parseUsage(text, defaultModel, models) {
   const trimmed = (text || '').trim()
   if (!trimmed) return { rows: [], errors: ['Nothing to parse.'] }

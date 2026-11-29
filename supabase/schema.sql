@@ -1,6 +1,6 @@
 -- Profiles (extends Supabase auth.users)
 create table profiles (
-  id uuid references auth.users(id) primary key,
+  id uuid references auth.users(id) on delete cascade primary key,
   display_name text,
   created_at timestamptz default now()
 );
@@ -29,12 +29,7 @@ create table prompt_logs (
   output_tokens integer,
   token_method text,
   data_source text default 'estimate',
-  efficiency_score numeric not null,
   cost_usd numeric not null,
-  energy_kwh numeric not null,
-  co2_grams numeric not null,
-  water_ml numeric not null,
-  task_type text check (task_type in ('simple_qa','coding','creative','reasoning','summarization','other')),
   created_at timestamptz default now()
 );
 
@@ -51,9 +46,6 @@ create table model_switches (
   switched_to_model text not null,
   token_count integer not null,
   cost_saved_usd numeric not null,
-  energy_saved_kwh numeric not null,
-  co2_saved_grams numeric not null,
-  water_saved_ml numeric not null,
   created_at timestamptz default now()
 );
 
