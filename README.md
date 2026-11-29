@@ -9,7 +9,6 @@ A browser-based tool that shows the hidden cost of AI. Paste a prompt, pick a mo
 
 ![Home](docs/screenshots/home.png)
 ![Calculator](docs/screenshots/calculator.png)
-![Dashboard](docs/screenshots/dashboard.png)
 
 
 ## Features
