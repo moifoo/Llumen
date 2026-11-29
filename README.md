@@ -4,13 +4,13 @@
 
 A browser-based tool that prices AI prompts exactly. Paste your API usage to get the true cost of every call, or paste a prompt to count its tokens, then see what the same tokens would cost on every other model. Prices come straight from the providers' pricing pages. Built with React, Vite, Tailwind and Supabase.
 
-**[▶ Try it live](https://YOUR-APP.vercel.app)**
+**[▶ Try it live](https://Llumen.vercel.app)**
 
-<!-- Add screenshots here, e.g.:
+
 ![Home](docs/screenshots/home.png)
 ![Calculator](docs/screenshots/calculator.png)
 ![Dashboard](docs/screenshots/dashboard.png)
--->
+
 
 ## Features
 
@@ -38,8 +38,8 @@ A browser-based tool that prices AI prompts exactly. Paste your API usage to get
 1. Clone the repo and install dependencies:
 
    ```bash
-   git clone https://github.com/YOUR-USERNAME/YOUR-REPO-NAME.git
-   cd YOUR-REPO-NAME
+   git clone https://github.com/moifoo/LLumen.git
+   cd Llumen
    npm install
    ```
 
